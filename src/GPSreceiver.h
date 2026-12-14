@@ -1,9 +1,9 @@
 //============================================================================
-// Name        : NMEAreader.h
+// Name        : GPSreceiver.h
 // Since       : 9/2/2011
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
 // Last change : 12/12/2013

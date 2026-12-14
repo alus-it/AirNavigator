@@ -1,20 +1,19 @@
 //============================================================================
-// Name        : NMEAreader.c
+// Name        : GPSreceiver.c
 // Since       : 9/2/2011
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 21/03/2016
+// Last change : 14/12/2026
 // Description : Reads from a NMEA serial device NMEA sentences and parse them
 //============================================================================
-
 
 //#define SERIAL_DEVICE //to be enabled if reading from a real serial device
 //#define PRINT_RECEIVED_DATA
 
-#include <stdio.h>////
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -248,9 +247,9 @@ char GPSreceiverStart(void) { //function to start the listening thread
 
 void GPSreceiverClose(void) {
 	GPSreceiver.reading=0;
+	pthread_join(GPSreceiver.thread,NULL); //wait for thread death
 	pthread_mutex_destroy(&gps.mutex);
 	GeoidalClose();
-	pthread_join(GPSreceiver.thread,NULL); //wait for thread death
 }
 
 /*void updateHdiluition(float hDiluition) {
