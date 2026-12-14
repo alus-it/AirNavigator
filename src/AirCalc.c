@@ -3,10 +3,10 @@
 // Since       : 19/2/2011
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/2/2016
+// Last change : 14/12/2026
 // Description : Collection of functions for air navigation calculation
 //============================================================================
 
@@ -18,25 +18,26 @@
 #include <stdlib.h>
 #include "AirCalc.h"
 
-//Internal AirCalc calculation defines
-#define EARTH_RADIUS_KM 6371
-#define EARTH_RADIUS_MI 3958.755865744
-#define EARTH_RADIUS_M  6371000
-#define NM_KM           1.852    //1 Knots = 1.852 Km/h
-#define NM_M            1852     //1 NM = 1852 m
-#define MILE_KM         1.609344 //1 Mile = 1.609344 Km
-#define FT_M            0.3048   //1 Ft = 0.3048 m
-#define FTMIN_MSEC      0.00508  //1 Ft/min = 0.00508 m/s
-#define YARD_M          0.9144   //1 yard = 0.9144 m (3 Ft)
-#define SEC_HOUR        0.00027777777777777778  // 1/3600
-#define DEG2RAD         (M_PI/180)
-#define RAD2DEG         (180/M_PI)
-#define RAD2NM          ((180*60)/M_PI)
+// Common calculation constants
+const double TWO_PI = M_PI * 2;
+const double SIXTYTH = 1.0 / 60;
+const int MILE_FT = 5280; //1 Mile = 5280 Ft (1760 Yards)
 
-//TOL is a small number of order machine precision- say 1e-15 (here 1e-16).
-//this is used in calcRhumbLineRoute to avoid 0/0 indeterminacies on E-W courses.
-#define SQRT_TOL 1e-8 //sqrt(TOL)=sqrt(1e-16)=1e-8 (6.4 cm)
-
+// Internal AirCalc calculation constants
+const double TWO             = 2.0;
+const int    EARTH_RADIUS_KM = 6371;
+const double EARTH_RADIUS_MI = 3958.755865744;
+const int    EARTH_RADIUS_M  = 6371000;
+const double NM_KM           = 1.852;    //1 Knots = 1.852 Km/h
+const double NM_M            = 1852.0;   //1 NM = 1852 m
+const double MILE_KM         = 1.609344; //1 Mile = 1.609344 Km
+const double FT_M            = 0.3048;   //1 Ft = 0.3048 m
+const double FTMIN_MSEC      = 0.00508;  //1 Ft/min = 0.00508 m/s
+const double YARD_M          = 0.9144;   //1 yard = 0.9144 m (3 Ft)
+const double SEC_HOUR        = 1.0 / 3600.0;
+const double DEG2RAD         = M_PI / 180;
+const double RAD2DEG         = 180.0 / M_PI;
+const double RAD2NM          = (180.0 * 60) / M_PI;
 
 double Km2Nm(const double valueKmh) {
 	return valueKmh/NM_KM;
@@ -83,7 +84,7 @@ double ms2FtMin(double valueMs) {
 }
 
 double calcTotalSpeed(const double hSpeed, const double vSpeed) {
-	return sqrt(pow(hSpeed,2)+pow(vSpeed,2));
+	return sqrt(pow(hSpeed,TWO)+pow(vSpeed,TWO));
 }
 
 double latDegMin2rad(const int degrees, const float minutes, const bool N) {
@@ -114,18 +115,21 @@ double absAngle(const double angle) { //to put angle in the range between 0 and 
 }
 
 //double calcRhumbLineRoute(const double lat1, const double lon1, const double lat2, const double lon2, double *d) { //Loxodrome: not used
+//TOL is a small number of order machine precision- say 1e-15 (here 1e-16).
+//this is used in calcRhumbLineRoute to avoid 0/0 indeterminacy on E-W courses.
+//#define SQRT_TOL 1e-8 //sqrt(TOL)=sqrt(1e-16)=1e-8 (6.4 cm)
 //	double dlon_W=absAngle(lon2-lon1);
 //	double dlon_E=absAngle(lon1-lon2);
-//	double dphi=log(tan(lat2/2+M_PI_4)/tan(lat1/2+M_PI_4));
+//	double dphi=log(tan(lat2/TWO+M_PI_4)/tan(lat1/TWO+M_PI_4));
 //	double q,tc;
 //	if(fabs(lat2-lat1)>SQRT_TOL) q=(lat2-lat1)/dphi;
 //	else q=cos(lat1);
 //	if (dlon_W<dlon_E){ // Westerly rhumb line is the shortest
 //		tc=absAngle(atan2(-dlon_W,dphi));
-//		*d=sqrt(pow(q,2)*pow(dlon_W,2)+pow(lat2-lat1,2));
+//		*d=sqrt(pow(q,TWO)*pow(dlon_W,TWO)+pow(lat2-lat1,TWO));
 //	} else {
 //		tc=absAngle(atan2(dlon_E,dphi));
-//		*d=sqrt(pow(q,2)*pow(dlon_E,2)+pow(lat2-lat1,2));
+//		*d=sqrt(pow(q,TWO)*pow(dlon_E,TWO)+pow(lat2-lat1,TWO));
 //	}
 //	return tc;
 //}
@@ -163,7 +167,7 @@ double calcAngularDist(const double lat1, const double lon1, const double lat2, 
 }
 
 double calcSmallAngularDist(const double lat1, const double lon1, const double lat2, const double lon2) { //less subject to rounding error for short distances
-	return 2*asin(sqrt(pow(sin((lat1-lat2)/2),2)+cos(lat1)*cos(lat2)*pow(sin((lon1-lon2)/2),2)));
+	return TWO*asin(sqrt(pow(sin((lat1-lat2)/TWO),TWO)+cos(lat1)*cos(lat2)*pow(sin((lon1-lon2)/TWO),TWO)));
 }
 
 double Rad2Km(const double rad) {
@@ -205,7 +209,7 @@ bool calcIntermediatePoint(const double lat1, const double lon1, const double la
 	double x=A*cos(lat1)*cos(lon1)+B*cos(lat2)*cos(lon2);
 	double y=A*cos(lat1)*sin(lon1)+B*cos(lat2)*sin(lon2);
 	double z=A*sin(lat1)+ B*sin(lat2);
-	*latI=atan2(z,sqrt(pow(x,2)+pow(y,2)));
+	*latI=atan2(z,sqrt(pow(x,TWO)+pow(y,TWO)));
 	*lonI=atan2(y,x);
 	return true;
 }
@@ -233,7 +237,7 @@ double calcGCCrossTrackError(const double lat1, const double lon1, const double 
 	if(isAngleBetween(course12+M_PI_4,course1X,course12+M_PI)) *atd=-acos(cos(dist1X)/cos(xtd));
 	else *atd=acos(cos(dist1X)/cos(xtd)); //to have cos(xtd)=0 xtd=PI so we are terribly out of track, in this case doesn't matter to have a NaN
 	//For very short distances
-	// *atd=asin(sqrt(pow(sin(dist1X),2)-pow(sin(xtd),2))/cos(xtd));
+	// *atd=asin(sqrt(pow(sin(dist1X),TWO)-pow(sin(xtd),TWO))/cos(xtd));
 	return xtd;
 }
 
@@ -263,7 +267,7 @@ void convertTimestamp2HourMinSec(const float timestamp, int *hour, int *min, flo
 double calcWindDirSpeed(const double crs, const double hd, const double tas, const double gs, double *ws) {
 	double diffSpeed=tas-gs;
 	double diffAngle=hd-crs;
-	*ws=sqrt(pow(diffSpeed,2)+4*tas*gs*pow(sin(diffAngle/2),2));
+	*ws=sqrt(pow(diffSpeed,TWO)+4*tas*gs*pow(sin(diffAngle/TWO),TWO));
 	double wd=crs+atan2(tas*sin(diffAngle),tas*cos(diffAngle)-gs); //assumes atan2(y,x), reverse arguments if your implementation has atan2(x,y) )
 	return absAngle(wd);
 }
@@ -275,7 +279,7 @@ int calcHeadingGroundSpeed(const double crs, const double wd, const double tas, 
 	else {
       *hd=crs+asin(swc);
       *hd=absAngle(*hd);
-      *gs=tas*sqrt(1-pow(swc,2))-ws*cos(diffAngle);
+      *gs=tas*sqrt(1-pow(swc,TWO))-ws*cos(diffAngle);
       if(*gs<0) return 0;  //course cannot be flown-- wind too strong
 	}
 	return 1;
@@ -283,7 +287,7 @@ int calcHeadingGroundSpeed(const double crs, const double wd, const double tas, 
 
 double calcCourseGroundSpeed(const double hd, const double wd, const double tas, const double ws, double *gs) {
 	double diffAngle=hd-wd;
-	*gs=sqrt(pow(ws,2)+pow(tas,2)-2*ws*tas*cos(diffAngle));
+	*gs=sqrt(pow(ws,TWO)+pow(tas,TWO)-TWO*ws*tas*cos(diffAngle));
 	double wca;
 	if(ws<tas) wca=asin((ws/(*gs))*sin(diffAngle)); //if the wind correction angle is less than 90 degrees
 	else wca=atan2(ws*sin(diffAngle),tas-ws*cos(diffAngle)); //general case formula
@@ -301,10 +305,10 @@ void calcBisector(double currCourse, const double nextCourse, double *bisector, 
 	double diff=currCourse-nextCourse; //angle between the directions
 	if(diff>0) { //positive difference: the internal angle in on the right
 		diff=absAngle(diff);
-		*bisector=absAngle(currCourse-diff/2);
+		*bisector=absAngle(currCourse-diff/TWO);
 	} else { //negative difference: the internal angle is on the left
 		diff=absAngle(-diff);
-		*bisector=absAngle(currCourse+diff/2);
+		*bisector=absAngle(currCourse+diff/TWO);
 	}
 	*bisectorOpposite=absAngle(*bisector+M_PI);
 }

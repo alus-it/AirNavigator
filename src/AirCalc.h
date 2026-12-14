@@ -3,10 +3,10 @@
 // Since       : 19/2/2011
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/2/2016
+// Last change : 14/12/2026
 // Description : Header of AirCalc.c
 //============================================================================
 
@@ -16,11 +16,10 @@
 #include <math.h>
 #include "Common.h"
 
-//Common calculation defines
-#define TWO_PI  (2*M_PI)
-#define SIXTYTH 0.01666666666666666667 // 1/60
-#define MILE_FT 5280 //1 Mile = 5280 Ft (1760 Yards)
-
+// Common calculation constants
+const double TWO_PI;
+const double SIXTYTH;
+const int MILE_FT; // 1 Mile = 5280 Ft (1760 Yards)
 
 double Km2Nm(const double valueKm);
 double Nm2Km(const double valueNm);
