@@ -3,13 +3,12 @@
 # Since : 22/4/2011
 # Author : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 # Web : http://www.alus.it/airnavigator/
-# Copyright : (C) 2010-2015 Alberto Realis-Luc
+# Copyright : (C) 2010 Alberto Realis-Luc
 # License : GNU GPL v2
 # Repository : https://github.com/AirNavigator/AirNavigator.git
-# Last change : 21/2/2016
+# Last change : 14/12/2026
 # Description : Makefile of AirNavigator for TomTom devices
 # ============================================================================
-
 
 # AirNavigator version string
 VERSION = 0.3.2
@@ -25,7 +24,8 @@ CC = arm-linux-gcc
 STRIP = arm-linux-strip
 
 # Compiler and linker options
-WARN_CFLAGS = -std=gnu99 -pedantic -Wall -Wshadow -Wpointer-arith -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes -Wno-unused-parameter -Werror
+WARN_CFLAGS = -std=gnu99 -pedantic -Wall -Wshadow -Wpointer-arith -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes -Wno-unused-parameter -Wformat=2 -Wformat-security -Werror
+# TODO: If you like to fix more warnings add this flag: -Wconversion
 CFLAGS = -c -O3 -fPIC -mcpu=arm920t $(WARN_CFLAGS)
 LFLAGS = -lm -lpthread
 
@@ -54,7 +54,6 @@ CFILES =            \
 	Navigator.c     \
 	NMEAparser.c    \
 	TSreader.c
-#	SiRFparser.c    \
 
 # List of object files
 OBJS = $(patsubst %.c, $(BIN)%.o, $(CFILES))
@@ -70,7 +69,7 @@ LIBFILES = libroxml.so
 LIBS= $(patsubst %.so, $(LIB)%.so, $(LIBFILES))
 
 # Path of mounted TomTom device disk
-DEVICE = /media/INTERNAL/
+DEVICE = /media/$(USER)/TOMTOM/
 
 # Name of the ditributions zip files
 ZIPNAME = AirNavigator_$(subst .,-,$(VERSION))
@@ -154,7 +153,6 @@ $(BIN)Common.o: $(SRC)Common.c $(SRC)Common.h
 	@echo Compiling: $<
 	@$(CC) $(CFLAGS) $< -o $@
 
-
 ### Lib dependencies
 $(LIB)libroxml.so: $(LIBSRC)libroxml/Makefile
 	@echo Building library: $@
@@ -178,12 +176,10 @@ libclean:
 	@make -C $(LIBSRC)libroxml clean
 	@rm -f $(LIB)*
 
-
 ### Upload just the executable on the TomTom
 upload: all
 	@echo Uploading new executable on the TomTom
 	@cp -f $(DIST)AirNavigator/AirNavigator $(DEVICE)AirNavigator/
-
 
 ### Make the zip files with the final distribution normal and standalone
 zip: all $(SYSTEMIMAGE)ttsystem $(SYSTEMIMAGE)config.xml
