@@ -3,10 +3,10 @@
 // Since       : 2/8/2014
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 2/8/2013
+// Last change : 14/12/2026
 // Description : Functions to manage sunrise and sunset times
 //============================================================================
 
@@ -33,7 +33,7 @@ struct EphemeridesData {
 };
 
 struct EphemeridesStruct {
-	struct EphemeridesData deparure;
+	struct EphemeridesData departure;
 	struct EphemeridesData currentPosition;
 	struct EphemeridesData destination;
 };

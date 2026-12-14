@@ -3,10 +3,10 @@
 // Since       : 2/8/2014
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 2/8/2013
+// Last change : 14/12/2026
 // Description : Functions to manage sunrise and sunset times
 //============================================================================
 
@@ -88,8 +88,8 @@ void calcFlightPlanEphemerides(double lat, double lon, bool isDeparture) {
 	else calcSunriseSunsetWithInternalClockTime(lat,lon,&riseTime,&setTime);
 	if(isDeparture) {
 		//Ephemerides.departurePresent=true;
-		convertDecimal2DegMinSec(riseTime,&Ephemerides.deparure.sunriseHour,&Ephemerides.deparure.sunriseMin,&Ephemerides.deparure.sunriseSec);
-		convertDecimal2DegMinSec(setTime,&Ephemerides.deparure.sunsetHour,&Ephemerides.deparure.sunsetMin,&Ephemerides.deparure.sunsetSec);
+		convertDecimal2DegMinSec(riseTime,&Ephemerides.departure.sunriseHour,&Ephemerides.departure.sunriseMin,&Ephemerides.departure.sunriseSec);
+		convertDecimal2DegMinSec(setTime,&Ephemerides.departure.sunsetHour,&Ephemerides.departure.sunsetMin,&Ephemerides.departure.sunsetSec);
 	} else {
 		convertDecimal2DegMinSec(riseTime,&Ephemerides.destination.sunriseHour,&Ephemerides.destination.sunriseMin,&Ephemerides.destination.sunriseSec);
 		convertDecimal2DegMinSec(setTime,&Ephemerides.destination.sunsetHour,&Ephemerides.destination.sunsetMin,&Ephemerides.destination.sunsetSec);

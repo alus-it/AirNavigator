@@ -231,11 +231,11 @@ Navigator
 <navigator>
 	<!-- measure units: altitude and distances: meters, angles: degrees -->
 	<takeOff diffAlt="50" />
-	<navParameters trackErrorTolearnce="5" deptDistTolerance="1000" />
+	<navParameters trackErrorTolerance="5" deptDistTolerance="1000" />
 	<sunZenith angle="96" />
 </navigator>
 * takeOff diffAlt: it is the difference of altitude that once detected together with a speed higher than the stall speed will be considered as the start of the flight.
-* trackErrorTolearnce: if the track error (XTD) is smaller than trackErrorTolearnce the navigator will use an easier calculation algorithm in order to be faster we are already in route.
+* trackErrorTolerance: if the track error (XTD) is smaller than trackErrorTolerance the navigator will use an easier calculation algorithm in order to be faster we are already in route.
 * deptDistTolerance: if we are at distance less than deptDistTolerance from our departure location than AirNavigator will consider us still at the departure and starting the flight, else it will consider us away from the departure and the flight already started to the next way point
 * sunZenith angle: it is the sun Zenith angle in degrees used to calculate sunrise and sunset times:
 	Official:	90° 50'

@@ -3,10 +3,10 @@
 // Since       : 19/2/2011
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/2/2016
+// Last change : 14/12/2026
 // Description : Navigation manager
 //============================================================================
 
@@ -402,7 +402,7 @@ void updateDtgEteEtaAs(double atd, float timestamp, double remainDist) {
 }
 
 void NavUpdatePosition(double lat, double lon, double altMt, double speedKmh, float timestamp) {
-	//TODO: somwhere here update ephemerides
+	//TODO: somewhere here update ephemerides
 	switch(Navigator.status) {
 		case NAV_STATUS_NOT_INIT:
 		case NAV_STATUS_NO_ROUTE_SET:
@@ -454,7 +454,7 @@ void NavUpdatePosition(double lat, double lon, double altMt, double speedKmh, fl
 				NavUpdatePosition(lat,lon,altMt,speedKmh,timestamp); //Recursive call on the new WayPoint
 				return;
 			} //else the WP or bisector is still not reached...
-			if(fabs(Navigator.trackErr)>config.trackErrorTolearnce) { //if we have bigger error
+			if(fabs(Navigator.trackErr)>config.trackErrorTolerance) { //if we have bigger error
 				double latI,lonI; //the perpendicular point on the route
 				calcIntermediatePoint(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->latitude,Navigator.currWP->longitude,Navigator.atd,Navigator.currWP->dist,&latI,&lonI);
 				Navigator.trueCourse=calcGreatCircleCourse(latI,lonI,Navigator.currWP->latitude,Navigator.currWP->longitude);
@@ -479,7 +479,7 @@ void NavUpdatePosition(double lat, double lon, double altMt, double speedKmh, fl
 				return;
 			} //else the Navigator.destination is still not reached...
 			Navigator.bearing=calcGreatCircleCourse(lat,lon,Navigator.currWP->latitude,Navigator.currWP->longitude); //just find the direct direction to the Navigator.destination
-			if(fabs(trackErr)<config.trackErrorTolearnce) Navigator.trueCourse=Navigator.bearing; //with really small error
+			if(fabs(trackErr)<config.trackErrorTolerance) Navigator.trueCourse=Navigator.bearing; //with really small error
 			else { //otherwise we have bigger error and so we calculate it better...
 				double latI,lonI; //the perpendicular point on the route
 				calcIntermediatePoint(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->latitude,Navigator.currWP->longitude,atd,Navigator.currWP->dist,&latI,&lonI);

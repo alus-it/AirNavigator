@@ -3,10 +3,10 @@
 // Since       : 28/11/2012
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 2/8/2014
+// Last change : 14/12/2026
 // Description : Header of Config with the shared config data struct
 //============================================================================
 
@@ -60,7 +60,7 @@ struct configuration {
 	double cruiseSpeed,stallSpeed; //speeds in Km/h
 	double fuelConsumption; //liters per hour
 	double takeOffdiffAlt; //meters
-	double trackErrorTolearnce, deptDistTolerance; //meters
+	double trackErrorTolerance, deptDistTolerance; //meters
 	double sunZenith; //deg
 	int timeZone; //local time offset from UTC time in hours
 	double recordTimeInterval; //sec

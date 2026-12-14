@@ -3,10 +3,10 @@
 // Since       : 28/11/2012
 // Author      : Alberto Realis-Luc <alberto.realisluc@gmail.com>
 // Web         : https://www.alus.it/airnavigator/
-// Copyright   : (C) 2010-2020 Alberto Realis-Luc
+// Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 21/3/2016
+// Last change : 14/12/2026
 // Description : Implementation of Config with the shared config data struct
 //============================================================================
 
@@ -28,7 +28,7 @@ struct configuration config = { //Default configuration values
 	.stallSpeed=55, //speeds in Km/h
 	.fuelConsumption=15, //liters per hour
 	.takeOffdiffAlt=60, //meter
-	.trackErrorTolearnce=5,
+	.trackErrorTolerance=5,
 	.deptDistTolerance=1000, //meter
 	.sunZenith=1.675516082, //Civil Sun Zenith: 96 deg = 1.675516082 rad
 	.timeZone=1, //+1 hour for most of Europe
@@ -150,10 +150,10 @@ void loadConfig(void) { //Load configuration
 				} else printLog("WARNING: take off configuration found, using default values.\n");
 				detail=roxml_get_chld(part,"navParameters",0);
 				if(detail!=NULL) {
-					attr=roxml_get_attr(detail,"trackErrorTolearnce",0);
+					attr=roxml_get_attr(detail,"trackErrorTolerance",0);
 					if(attr!=NULL) {
 						text=roxml_get_content(attr,NULL,0,NULL);
-						config.trackErrorTolearnce=atof(text);
+						config.trackErrorTolerance=atof(text);
 					}
 					attr=roxml_get_attr(detail,"deptDistTolerance",0);
 					if(attr!=NULL) {
