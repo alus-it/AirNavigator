@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/2/2016
+// Last change : 14/12/2026
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
@@ -150,7 +150,7 @@ int main(int argc, char** argv) {
 		switch(mainData.status) { //Depending on status display the proper screen
 			case MAIN_DISPLAY_MENU:
 				FBrenderBlitText(10,10,config.colorSchema.dirMarker,config.colorSchema.background,false,"AirNavigator v.%s",VERSION);
-				FBrenderBlitText(200,10,config.colorSchema.magneticDir,config.colorSchema.background,true,"http://www.alus.it/airnavigator");
+				FBrenderBlitText(200,10,config.colorSchema.magneticDir,config.colorSchema.background,true,"https://www.alus.it/airnavigator");
 				DrawButton(20,50,numGPXfiles>0,"Load flight plan");
 				DrawButton(20,90,NavGetStatus()==NAV_STATUS_TO_START_NAV,"Start navigation");
 				DrawButton(20,130,numWPloaded>1,"Reverse flight plan");

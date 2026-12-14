@@ -203,7 +203,7 @@ void BlackBoxClose(void) {
 				"<name>AirNavigator by Alus</name>\n"
 				"<email id=\"airnavigator\" domain=\"alus.it\"/>\n"
 				"</author>\n"
-				"<link href=\"http://www.alus.it/airnavigator\">\n"
+				"<link href=\"https://www.alus.it/airnavigator\">\n"
 				"<text>AirNavigator website</text>\n"
 				"</link>\n"
 				"<time>%d-%02d-%02dT%02d:%02d:%02dZ</time>\n"
