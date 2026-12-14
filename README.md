@@ -3,12 +3,12 @@ AirNavigator
 
 Welcome to AirNavigator repository!  
 This is an open source HSI navigation application for TomTom devices.  
-For more informations about this project: https://www.alus.it/airnavigator  
+For more information about this project: https://www.alus.it/airnavigator  
 
 This is the README file for developers.  
-The README file for final users is located here: ./release/README.txt  
+The README file for final users is located here: [release/README.txt](release/README.txt)  
 
-Contributors are warmly welcome!  
+This project should be considered today more as an example of C code for Linux embedded devices  
 
 
 Preparing the development environment
@@ -17,14 +17,18 @@ Preparing the development environment
 In order to compile C programs to ARM executables through a Linux PC, follow the steps described here. Alternatively, you may consider building your own toolchain.  
 1. Start bash and verify that a C source program can be correctly compiled to a Linux executable.
 2. Download: https://www.alus.it/airnavigator/toolchain_redhat_gcc-3.3.4_glibc-2.3.2-20060131a.tar.gz
-3. Unpack the file to /usr/local/cross
+  `$ wget https://www.alus.it/airnavigator/toolchain_redhat_gcc-3.3.4_glibc-2.3.2-20060131a.tar.gz`
+3. Unpack the toolchain archive to /usr/local/cross  
+  `$ tar -xvzf toolchain_redhat_gcc-3.3.4_glibc-2.3.2-20060131a.tar.gz`  
+  `$ sudo mkdir /usr/local/cross`  
+  `$ sudo mv gcc-3.3.4_glibc-2.3.2 /usr/local/cross/`  
 4. Perform then the following links:  
   `$ cd /usr/local/cross/gcc-3.3.4_glibc-2.3.2/arm-linux/sys-root/usr/include/asm`  
   `$ sudo ln -s arch-s3c2410 arch`  
   `$ sudo ln -s proc-armv proc`  
   This is because the TTGO processor is a SAMSUNG ELECTRONICS S3C2410 (Arm920T), 32-bit architecture (so armv, while armo is for the old 26-bit ones).  
 5. To cross-compile on 64 bit make sure to have installed the GNU C 32-bit shared libraries for AMD64  
-  `$ sudo apt-get install libc6-i386`  
+  `$ sudo apt install libc6-i386`  
 6. Optionally export the PATH:  
   `export PATH=$PATH:/usr/local/cross/gcc-3.3.4_glibc-2.3.2/bin`  
 7. The cross compiler is now ready!
