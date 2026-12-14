@@ -16,7 +16,7 @@ Preparing the development environment
 
 In order to compile C programs to ARM executables through a Linux PC, follow the steps described here. Alternatively, you may consider building your own toolchain.  
 1. Start bash and verify that a C source program can be correctly compiled to a Linux executable.
-2. Download: https://www.alus.it/airnavigator/toolchain_redhat_gcc-3.3.4_glibc-2.3.2-20060131a.tar.gz
+2. Download the toolchain: https://www.alus.it/airnavigator/toolchain_redhat_gcc-3.3.4_glibc-2.3.2-20060131a.tar.gz  
   `$ wget https://www.alus.it/airnavigator/toolchain_redhat_gcc-3.3.4_glibc-2.3.2-20060131a.tar.gz`
 3. Unpack the toolchain archive to /usr/local/cross  
   `$ tar -xvzf toolchain_redhat_gcc-3.3.4_glibc-2.3.2-20060131a.tar.gz`  
