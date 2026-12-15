@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 21/3/2016
+// Last change : 15/12/2026
 // Description : Parses NMEA sentences from a GPS device
 //============================================================================
 
@@ -25,10 +25,8 @@
 #include "HSI.h"
 #include "Geoidal.h"
 
-
 #define MAX_FIELDS 30
 #define MAX_FIELD_LENGTH 25
-
 
 struct NMEAparserStruct {
 	float altTimestamp, dirTimestamp, newerTimestamp, rcvdTimestamp;
@@ -44,11 +42,11 @@ struct NMEAparserStruct {
 	bool latNorth, lonEast, magneticVariationToEast;
 };
 
-int parseNMEAsentence(void);
-int parseGGA(void);
-int parseRMC(void);
-int parseGSA(void);
-int parseGSV(void);
+bool parseNMEAsentence(void);
+bool parseGGA(void);
+bool parseRMC(void);
+bool parseGSA(void);
+bool parseGSV(void);
 
 unsigned int getCRCintValue(void);
 bool updateAltitude(float newAltitude, char altUnit, float timestamp);
@@ -90,22 +88,16 @@ void NMEAparserProcessBuffer(unsigned char *buf, int redBytes) {
 			break;
 		case ',':
 			NMEAparser.fields[NMEAparser.fieldId][NMEAparser.rcvdBytesOfField] = '\0';
-			if(NMEAparser.rcvdBytesOfSentence > 5) {
-				if(NMEAparser.fieldId < MAX_FIELDS) {
-					if(NMEAparser.rcvdBytesOfSentence < MAX_SENTENCE_LENGTH) {
-						NMEAparser.fieldId++;
-						NMEAparser.rcvdBytesOfField = 0;
-						NMEAparser.sentence[NMEAparser.rcvdBytesOfSentence++] = ',';
-					}
-				}
+			if(NMEAparser.rcvdBytesOfSentence > 5 && NMEAparser.fieldId < MAX_FIELDS && NMEAparser.rcvdBytesOfSentence < MAX_SENTENCE_LENGTH) {
+				NMEAparser.fieldId++;
+				NMEAparser.rcvdBytesOfField = 0;
+				NMEAparser.sentence[NMEAparser.rcvdBytesOfSentence++] = ',';
 			}
 			break;
 		case '*':
 			NMEAparser.fields[NMEAparser.fieldId][NMEAparser.rcvdBytesOfField] = '\0';
 			NMEAparser.rcvdBytesOfCheksum = 0;
-			if(NMEAparser.rcvdBytesOfSentence < MAX_SENTENCE_LENGTH) {
-				NMEAparser.sentence[NMEAparser.rcvdBytesOfSentence++] = '*';
-			}
+			if(NMEAparser.rcvdBytesOfSentence < MAX_SENTENCE_LENGTH) NMEAparser.sentence[NMEAparser.rcvdBytesOfSentence++] = '*';
 			break;
 		case '\r':
 		case '\n':
@@ -130,11 +122,10 @@ void NMEAparserProcessBuffer(unsigned char *buf, int redBytes) {
 							}
 						}
 					} else { // not checksum
-						NMEAparser.fields[NMEAparser.fieldId][NMEAparser.rcvdBytesOfField++] = buf[i];
+						if (NMEAparser.rcvdBytesOfField < MAX_FIELD_LENGTH) NMEAparser.fields[NMEAparser.fieldId][NMEAparser.rcvdBytesOfField++] = buf[i];
+						else NMEAparser.rcvdBytesOfSentence = 0;
 					}
-				} else { // overflow
-					NMEAparser.rcvdBytesOfSentence = 0; //to avoid buffer overflow
-				}
+				} else NMEAparser.rcvdBytesOfSentence = 0; //to avoid buffer overflow
 			}
 			break;
 	} //end of switch(each byte) of just received sequence
@@ -170,39 +161,47 @@ void NMEAparserProcessBuffer(unsigned char *buf, int redBytes) {
 	}
 }
 
-int parseNMEAsentence() {
-	if(strlen(NMEAparser.sentence) < 6) return -1; //wrong sentence
-	int r = 2;
+bool parseNMEAsentence() {
+	if(strlen(NMEAparser.sentence) < 6) return false; //wrong sentence
+	bool success = false;
+	bool unexpected = false;
 	switch(NMEAparser.sentence[3]) {
 		case 'G': //GGA GSA GSV GLL GBS
 			switch(NMEAparser.sentence[4]) {
 				case 'G': //GGA
 					if(NMEAparser.sentence[5] == 'A') {
-						r = parseGGA();
+						success = parseGGA();
 						#ifdef PRINT_SENTENCES
 						printLog("Time difference: %f\n",NMEAparser.newerTimestamp-NMEAparser.rcvdTimestamp);
 						#endif
-					}
+					} else unexpected = true;
 					break;
 				case 'S': //GSA GSV
-					if(NMEAparser.sentence[5] == 'A') r = parseGSA(); //GSA
-					else if(NMEAparser.sentence[5] == 'V') r = parseGSV(); //GSV
+					if(NMEAparser.sentence[5] == 'A') success = parseGSA(); //GSA
+					else if(NMEAparser.sentence[5] == 'V') success = parseGSV(); //GSV
+					 else unexpected = true;
 					break;
+				default:
+					unexpected = true;
 			}
 			break;
 		case 'R': //RMC
-			if(NMEAparser.sentence[4] == 'M' && NMEAparser.sentence[5] == 'C') r = parseRMC();
+			if(NMEAparser.sentence[4] == 'M' && NMEAparser.sentence[5] == 'C') success = parseRMC();
+			else unexpected = true;
 			break;
+		default:
+			unexpected = true;
 	}
 	#ifdef PRINT_SENTENCES
-	if(r < 0) printLog("WARNING: parsing sentence %s returned: %d\n",NMEAparser.sentence,r);
-	else if(r == 2) printLog("Received unexpected sentence: %s\n",NMEAparser.sentence);
+	if (unexpected) printLog("Received unexpected sentence: %s\n",NMEAparser.sentence);
+	else if(!success) printLog("WARNING: Received unparsable sentence: %s\n",NMEAparser.sentence);
 	#endif
-	return 1;
+	return success;
 }
 
 bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE, bool dateChaged) {
-	if(gps.latMinDecimal != newlatMin||gps.lonMinDecimal != newlonMin) {
+	if(gps.latMinDecimal != newlatMin || gps.lonMinDecimal != newlonMin || 
+		gps.latDeg != newlatDeg || gps.lonDeg != newlonDeg || gps.isLatN != newisLatN || gps.isLonE != newisLonE) {
 		gps.latDeg = newlatDeg;
 		gps.lonDeg = newlonDeg;
 		gps.latMinDecimal = newlatMin;
@@ -320,8 +319,7 @@ bool parseTime(char* field, int* timeHour, int* timeMin, float* timeSec) {
 	return (sscanf(field,"%2d%2d%f",timeHour,timeMin,timeSec) == 3); //Hour, Minute, second hhmmss.sss
 }
 
-bool parseDate(char* field, int* dd, int* mm, int* yy)
-{
+bool parseDate(char* field, int* dd, int* mm, int* yy) {
 	if(field[0] == '\0') return false;
 	if(sscanf(field,"%2d%2d%d",dd,mm,yy) != 3) return false; //Date ddmmyy
 	return (*dd > 0 && *mm > 0);
@@ -374,23 +372,21 @@ bool parseEastWest(char* field, bool* isEast) {
 	}
 }
 
-bool parseInteger(char* field, int* value)
-{
+bool parseInteger(char* field, int* value) {
 	if(field[0] == '\0') return false;
 	return (sscanf(field,"%d",value) == 1);
 }
 
-bool parseFloat(char* field, float* value)
-{
+bool parseFloat(char* field, float* value) {
 	if(field[0] == '\0') return false;
 	return (sscanf(field,"%f",value) == 1);
 }
 
-int parseGGA() {
-	if(NMEAparser.fieldId != 14) return 0;
+bool parseGGA() {
+	if(NMEAparser.fieldId != 14) return false;
 	int timeHour, timeMin;
 	float timeSec;
-	if(!parseTime(NMEAparser.fields[1],&timeHour,&timeMin,&timeSec)) return -1;
+	if(!parseTime(NMEAparser.fields[1],&timeHour,&timeMin,&timeSec)) return false;
 	int latGra = -91, lonGra = -181;
 	float latMin, lonMin;
 	bool latNorth, lonEast;
@@ -411,14 +407,14 @@ int parseGGA() {
 		#ifdef PRINT_SENTENCES
 		printLog("WARNING: Geoidal separation unit not in meters!");
 		#endif
-		return 0;
+		return false;
 	}
 	float diffAge = 0;
 	parseFloat(NMEAparser.fields[13],&diffAge); //Age of differential GPS data
 	int diffRef = -1;
 	parseInteger(NMEAparser.fields[14],&diffRef); //Differential reference station ID, the last one
 	float timestamp = timeHour*3600+timeMin*60+timeSec;
-	if(timestamp < NMEAparser.newerTimestamp) return 0; //the sentence is old
+	if(timestamp < NMEAparser.newerTimestamp) return false; //the sentence is old
 	if(quality != Q_NO_FIX) {
 		if(timestamp > NMEAparser.newerTimestamp) { //this is a new one sentence
 			NMEAparser.newerTimestamp = timestamp;
@@ -426,7 +422,7 @@ int parseGGA() {
 			NMEAparser.RMCfound = false;
 			NMEAparser.GSAfound = false;
 		} else { //timestamp==newerTimestamp
-			if(NMEAparser.GGAfound) return 0;
+			if(NMEAparser.GGAfound) return false;
 			else NMEAparser.GGAfound = true;
 		}
 		NMEAparser.alt = alt;
@@ -443,7 +439,7 @@ int parseGGA() {
 		NMEAparser.hdop = hDilutionPrecision;
 		NMEAparser.SatsInView = numOfSatellites;
 		updateFixMode(MODE_GPS_FIX);
-		return 1;
+		return true;
 	} else { //there is no fix...;
 		updateFixMode(MODE_NO_FIX); //show that there is no fix
 		if(timestamp > NMEAparser.newerTimestamp) {
@@ -451,18 +447,18 @@ int parseGGA() {
 			updateTime(timestamp,timeHour,timeMin,timeSec,true); //show the time
 		}
 	}
-	return 0;
+	return false;
 }
 
-int parseRMC() {
-	if(NMEAparser.fieldId != 12 && NMEAparser.fieldId != 11) return 0;
+bool parseRMC() {
+	if(NMEAparser.fieldId != 12 && NMEAparser.fieldId != 11) return false;
 	int timeHour = -1,timeMin = -1;
 	float timeSec = 0;
-	if(!parseTime(NMEAparser.fields[1],&timeHour,&timeMin,&timeSec)) return -1;
+	if(!parseTime(NMEAparser.fields[1],&timeHour,&timeMin,&timeSec)) return false;
 	bool isValid = false;
-	if(!parseValid(NMEAparser.fields[2], &isValid)) return -2; //Status
+	if(!parseValid(NMEAparser.fields[2], &isValid)) return false; //Status
 	int timeDay = -1,timeMonth = -1,timeYear = -1;
-	if(!parseDate(NMEAparser.fields[9],&timeDay,&timeMonth,&timeYear)) return -9; //Date
+	if(!parseDate(NMEAparser.fields[9],&timeDay,&timeMonth,&timeYear)) return false; //Date
 	float timestamp = timeHour*3600+timeMin*60+timeSec;
 	if(timeDay != gps.day) {
 		NMEAparser.newerTimestamp = timestamp; //change of date
@@ -473,7 +469,7 @@ int parseRMC() {
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;
 		updateTime(timestamp,timeHour,timeMin,timeSec,isValid); //show the time
-	} else if(timestamp < NMEAparser.newerTimestamp) return 0; //the sentence is old
+	} else if(timestamp < NMEAparser.newerTimestamp) return false; //the sentence is old
 	else if(timestamp > NMEAparser.newerTimestamp) { //new sentence
 		NMEAparser.newerTimestamp = timestamp;
 		updateTime(timestamp,timeHour,timeMin,timeSec,isValid); //show the time
@@ -481,46 +477,43 @@ int parseRMC() {
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;
 	} else { // timestamp==NMEAparser.newerTimestamp
-		if(NMEAparser.RMCfound) return 0;
+		if(NMEAparser.RMCfound) return false;
 		else NMEAparser.RMCfound = isValid;
 	}
-	if(isValid)
-	{
-		int latGra = -91, lonGra = -181;
-		float latMin = 0, lonMin = 0;
-		bool latNorth = true, lonEast = true;
-		parseLatitude(NMEAparser.fields[3], NMEAparser.fields[4], &latGra, &latMin, &latNorth);
-		parseLongitude(NMEAparser.fields[5], NMEAparser.fields[6], &lonGra,&lonMin, &lonEast);
-		float groundSpeedKnots = 0;
-		parseFloat(NMEAparser.fields[7],&groundSpeedKnots); //Ground speed Knots
-		float trueTrack = 0;
-		parseFloat(NMEAparser.fields[8],&trueTrack); //True track
-		float magneticVariation = 0;
-		parseFloat(NMEAparser.fields[10],&magneticVariation); //Magnetic declination
-		bool magneticVariationToEast = true;
-		parseEastWest(NMEAparser.fields[11], &magneticVariationToEast); //Magnetic declination East or West, can be the last one
-		char faa = FAA_ABSENT;
-		if(NMEAparser.fieldId == 12) faa = NMEAparser.fields[12][0]; //FAA Indicator (optional)
-		NMEAparser.latGra = latGra;
-		NMEAparser.latMin = latMin;
-		NMEAparser.latNorth = latNorth;
-		NMEAparser.lonGra = lonGra;
-		NMEAparser.lonMin = lonMin;
-		NMEAparser.lonEast = lonEast;
-		NMEAparser.timeHour = timeHour;
-		NMEAparser.timeMin = timeMin;
-		NMEAparser.timeSec = timeSec;
-		NMEAparser.groundSpeedKnots = groundSpeedKnots;
-		NMEAparser.trueTrack = trueTrack;
-		NMEAparser.magneticVariation = magneticVariation;
-		NMEAparser.magneticVariationToEast = magneticVariationToEast;
-		return 1;
-	}
-	return 0;
+	if(!isValid) return false;
+	int latGra = -91, lonGra = -181;
+	float latMin = 0, lonMin = 0;
+	bool latNorth = true, lonEast = true;
+	parseLatitude(NMEAparser.fields[3], NMEAparser.fields[4], &latGra, &latMin, &latNorth);
+	parseLongitude(NMEAparser.fields[5], NMEAparser.fields[6], &lonGra,&lonMin, &lonEast);
+	float groundSpeedKnots = 0;
+	parseFloat(NMEAparser.fields[7],&groundSpeedKnots); //Ground speed Knots
+	float trueTrack = 0;
+	parseFloat(NMEAparser.fields[8],&trueTrack); //True track
+	float magneticVariation = 0;
+	parseFloat(NMEAparser.fields[10],&magneticVariation); //Magnetic declination
+	bool magneticVariationToEast = true;
+	parseEastWest(NMEAparser.fields[11], &magneticVariationToEast); //Magnetic declination East or West, can be the last one
+	char faa = FAA_ABSENT;
+	if(NMEAparser.fieldId == 12) faa = NMEAparser.fields[12][0]; //FAA Indicator (optional)
+	NMEAparser.latGra = latGra;
+	NMEAparser.latMin = latMin;
+	NMEAparser.latNorth = latNorth;
+	NMEAparser.lonGra = lonGra;
+	NMEAparser.lonMin = lonMin;
+	NMEAparser.lonEast = lonEast;
+	NMEAparser.timeHour = timeHour;
+	NMEAparser.timeMin = timeMin;
+	NMEAparser.timeSec = timeSec;
+	NMEAparser.groundSpeedKnots = groundSpeedKnots;
+	NMEAparser.trueTrack = trueTrack;
+	NMEAparser.magneticVariation = magneticVariation;
+	NMEAparser.magneticVariationToEast = magneticVariationToEast;
+	return true;
 }
 
-int parseGSA() {
-	if(NMEAparser.fieldId != 17) return 0;
+bool parseGSA() {
+	if(NMEAparser.fieldId != 17) return false;
 	bool autoSelectionMode;
 	switch(NMEAparser.fields[1][0]) {  //Mode
 		case 'A':
@@ -530,45 +523,42 @@ int parseGSA() {
 			autoSelectionMode = false;
 			break;
 		default:
-			return (-1);
+			return false;
 	}
 	int mode = MODE_NO_FIX;
-	if(!parseInteger(NMEAparser.fields[2],&mode)) return -2; //Signal Strength
+	if(!parseInteger(NMEAparser.fields[2],&mode)) return false; //Signal Strength
 	int satellites[12];
 	int numOfSatellites = 0;
 	for(short i = 0;i < 12;i++) if(parseInteger(NMEAparser.fields[i+3],&satellites[i])) numOfSatellites++; //Satellites IDs
 	float pdop = 0;
-	if(!parseFloat(NMEAparser.fields[15],&pdop)) return -15; //PDOP
+	if(!parseFloat(NMEAparser.fields[15],&pdop)) return false; //PDOP
 	float hdop = 0;
-	if(!parseFloat(NMEAparser.fields[16],&hdop)) return -16; //HDOP
+	if(!parseFloat(NMEAparser.fields[16],&hdop)) return false; //HDOP
 	float vdop = 0;
-	if(!parseFloat(NMEAparser.fields[17],&vdop)) return -17; //VDOP, the last one
+	if(!parseFloat(NMEAparser.fields[17],&vdop)) return false; //VDOP, the last one
 	updateFixMode(mode);
-	if(mode != MODE_NO_FIX) {
-		if(NMEAparser.GSAfound) return 0;
-		else if(NMEAparser.GGAfound && NMEAparser.RMCfound) {
-			NMEAparser.GSAfound = 1;
-			NMEAparser.pdop = pdop;
-			NMEAparser.hdop = hdop;
-			NMEAparser.vdop = vdop;
-			NMEAparser.SatsInUse = numOfSatellites;
-			return 1;
-		}
-		return 0;
+	if(mode == MODE_NO_FIX || NMEAparser.GSAfound) return false;
+	if(NMEAparser.GGAfound && NMEAparser.RMCfound) {
+		NMEAparser.GSAfound = 1;
+		NMEAparser.pdop = pdop;
+		NMEAparser.hdop = hdop;
+		NMEAparser.vdop = vdop;
+		NMEAparser.SatsInUse = numOfSatellites;
+		return true;
 	}
-	return 0;
+	return false;
 }
 
-int parseGSV() {
+bool parseGSV() {
 	int numOfGSVmsg = NMEAparser.numOfGSVmsg; //take a note of numOfGSV...
 	int GSVmsgSeqNo = NMEAparser.GSVmsgSeqNo; // ... and seq number
 	NMEAparser.numOfGSVmsg = 0; // reset "a priori"
 	NMEAparser.GSVmsgSeqNo = 0;
-	if(NMEAparser.fieldId < 7) return 0;
+	if(NMEAparser.fieldId < 7) return false;
 	int sen,seq,sat; //Number of GSV messages, GSV message seq no, total number of satellites in view
 	if(parseInteger(NMEAparser.fields[1],&sen) && parseInteger(NMEAparser.fields[2],&seq) && parseInteger(NMEAparser.fields[3],&sat)) {
-		if(sen <= 0 || seq <= 0 || seq > sen || sat < 0 || sat > MAX_NUM_SAT) return -2;
-	} else return -1;
+		if(sen <= 0 || seq <= 0 || seq > sen || sat < 0 || sat > MAX_NUM_SAT) return false;
+	} else return false;
 	if(seq == 1) { //the first one resets GSVmsgSeqNo counter
 		numOfGSVmsg = sen;
 		GSVmsgSeqNo = 1;
@@ -576,9 +566,9 @@ int parseGSV() {
 		NMEAparser.GSVtotalSatInView = sat;
 		updateNumOfTotalSatsInView(NMEAparser.GSVtotalSatInView);
 	} else { //we are not expecting the first
-		if(sen != numOfGSVmsg) return -3;
-		if(seq != ++GSVmsgSeqNo) return -4;
-		if(sat != NMEAparser.GSVtotalSatInView) return -5;
+		if(sen != numOfGSVmsg) return false;
+		if(seq != ++GSVmsgSeqNo) return false;
+		if(sat != NMEAparser.GSVtotalSatInView) return false;
 	}
 	int pos = 5;
 	bool ok = true;
@@ -591,10 +581,10 @@ int parseGSV() {
 			if(!(ok = parseInteger(NMEAparser.fields[pos++],&gps.satellites[satId][i]))) gps.satellites[satId][i] = -1;
 		}
 	}
-	if(!ok) return(-1-pos);
+	if(!ok) return false;
 	NMEAparser.numOfGSVmsg = numOfGSVmsg; //put back the right values
 	NMEAparser.GSVmsgSeqNo = GSVmsgSeqNo;
-	return 1;
+	return true;
 }
 
 unsigned int getCRCintValue(void) {
