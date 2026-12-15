@@ -15,7 +15,6 @@
 
 #include "Common.h"
 
-
 enum sunriseSunsetCases { //Sunrise/sunset algorithm return values
 	SUN_RISES_AND_SETS,
 	SUN_NEVER_RISES,    //The sun never rises on this location (on the specified date)

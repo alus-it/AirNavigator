@@ -10,8 +10,6 @@
 // Description : Draws and updates the Horizontal Situation Indicator
 //============================================================================
 
-#define _GNU_SOURCE
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -19,7 +17,6 @@
 #include "FBrender.h"
 #include "AirCalc.h"
 #include "Configuration.h"
-
 
 struct HSIstruct {
 	const char *label[12];

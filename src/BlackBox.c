@@ -10,9 +10,6 @@
 // Description : Produces tracelogFiles as XML GPX files
 //============================================================================
 
-
-#define _GNU_SOURCE
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>

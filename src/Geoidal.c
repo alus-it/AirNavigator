@@ -10,8 +10,6 @@
 // Description : Estimates geoidal separation from WGS86 to main sea level
 //============================================================================
 
-#define _GNU_SOURCE
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -19,11 +17,9 @@
 
 #define GEOID_H 19
 #define GEOID_W 37
-
 #define EGM96_H 90
 #define EGM96_W 180
 #define EGM96SIZE EGM96_W * EGM96_H //16200
-
 
 double interpolation2d(double x, double y, double z11, double z12, double z21, double z22);
 double getEGM96data(int x, int y);

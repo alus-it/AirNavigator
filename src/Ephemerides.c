@@ -19,7 +19,6 @@
 #include "Configuration.h"
 #include "GPSreceiver.h"
 
-
 //struct EphemeridesStruct Ephemerides = {
 	//.departurePresent = false
 //};
@@ -95,4 +94,3 @@ void calcFlightPlanEphemerides(double lat, double lon, bool isDeparture) {
 		convertDecimal2DegMinSec(setTime,&Ephemerides.destination.sunsetHour,&Ephemerides.destination.sunsetMin,&Ephemerides.destination.sunsetSec);
 	}
 }
-

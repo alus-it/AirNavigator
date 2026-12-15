@@ -10,8 +10,6 @@
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
-#define _GNU_SOURCE
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,7 +29,6 @@
 #ifndef VERSION
 #define VERSION "0.3.2"
 #endif
-
 
 typedef struct fileName {
 	int seqNo;             //sequence number

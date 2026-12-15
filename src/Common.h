@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 8/12/2013
+// Last change : 15/12/2026
 // Description : Common definitions of AirNavigator
 //============================================================================
 
@@ -28,7 +28,7 @@ enum mainStatus {
 };
 
 bool openLog(void);
-int printLog(const char *texts, ...);
+void printLog(const char *texts, ...);
 void closeLog(void);
 float getCurrentTime(void);
 enum mainStatus getMainStatus(void);

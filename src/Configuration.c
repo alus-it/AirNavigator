@@ -10,8 +10,6 @@
 // Description : Implementation of Config with the shared config data struct
 //============================================================================
 
-#define _GNU_SOURCE
-
 #include <stdio.h>
 #include <libroxml/roxml.h>
 #include "Configuration.h"

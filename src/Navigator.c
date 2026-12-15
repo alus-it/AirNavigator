@@ -10,9 +10,6 @@
 // Description : Navigation manager
 //============================================================================
 
-
-#define _GNU_SOURCE
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,7 +23,6 @@
 #include "FBrender.h"
 #include "HSI.h"
 #include "Ephemerides.h"
-
 
 typedef struct wp {
 	int seqNo;            //sequence number

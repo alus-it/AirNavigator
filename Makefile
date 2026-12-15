@@ -26,7 +26,7 @@ STRIP = arm-linux-strip
 # Compiler and linker options
 WARN_CFLAGS = -std=gnu99 -pedantic -Wall -Wshadow -Wpointer-arith -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes -Wno-unused-parameter -Wformat=2 -Wformat-security -Werror
 # TODO: If you like to fix more warnings add this flag: -Wconversion
-CFLAGS = -c -O3 -fPIC -mcpu=arm920t $(WARN_CFLAGS)
+CFLAGS = -c -O3 -fPIC -mcpu=arm920t -D_GNU_SOURCE $(WARN_CFLAGS)
 LFLAGS = -lm -lpthread
 
 # Source and binary paths

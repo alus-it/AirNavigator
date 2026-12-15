@@ -6,18 +6,15 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 23/11/2013
+// Last change : 15/12/2026
 // Description : Common functions of AirNavigator
 //============================================================================
-
-#define _GNU_SOURCE
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
 #include <pthread.h>
 #include "Common.h"
-
 
 static pthread_mutex_t logMutex = PTHREAD_MUTEX_INITIALIZER;
 static FILE *logFile = NULL;
@@ -31,18 +28,14 @@ bool openLog(void) {
 	else return false;
 }
 
-int printLog(const char *texts, ...) {
-	int done = -1;
-	if(logFile != NULL) {
-		va_list arg;
-		va_start(arg,texts);
-		pthread_mutex_lock(&logMutex);
-		done = vfprintf(logFile,texts,arg);
-		pthread_mutex_unlock(&logMutex);
-		va_end(arg);
-		return done;
-	}
-	return done;
+void printLog(const char *texts, ...) {
+	if(logFile == NULL) return;
+	va_list arg;
+	va_start(arg,texts);
+	pthread_mutex_lock(&logMutex);
+	vfprintf(logFile,texts,arg);
+	pthread_mutex_unlock(&logMutex);
+	va_end(arg);
 }
 
 void closeLog(void) {
