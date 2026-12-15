@@ -91,73 +91,73 @@ inline uint32_t endian32_swap(uint32_t val);
 void processPayload(char *payloadCopy, int len, long timestamp);
 
 static struct SiRFparserStruct SiRFparser = {
-	.frameStatus=SIRF_START_SEQ_1,
-	.payloadLength=0,
-	.rcvdBytesOfPayload=0,
-	.checksum=0,
-	.firstBytePayloadLength=0,
-	.firstByteChecksum=0
+	.frameStatus = SIRF_START_SEQ_1,
+	.payloadLength = 0,
+	.rcvdBytesOfPayload = 0,
+	.checksum = 0,
+	.firstBytePayloadLength = 0,
+	.firstByteChecksum = 0
 };
 
 
 void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes) {
-	for(int i=0;i<redBytes;i++) {
+	for(int i = 0;i < redBytes;i++) {
 		printLog("%02X ",buf[i]); //////////////DEBUG
 
 	switch(SiRFparser.frameStatus) { //for each byte received in the buffer
 		case SIRF_START_SEQ_1: //waiting for start sequence
-			if(buf[i]==0xA0) SiRFparser.frameStatus=SIRF_START_SEQ_2; //found first byte of start sequence
+			if(buf[i] == 0xA0) SiRFparser.frameStatus = SIRF_START_SEQ_2; //found first byte of start sequence
 			break;
 		case SIRF_START_SEQ_2: //waiting for second byte of sequence
-			if(buf[i]==0xA2) SiRFparser.frameStatus=SIRF_PAYLOAD_LEN_1; //found second byte of start sequence
-			else SiRFparser.frameStatus=SIRF_START_SEQ_1;
+			if(buf[i] == 0xA2) SiRFparser.frameStatus = SIRF_PAYLOAD_LEN_1; //found second byte of start sequence
+			else SiRFparser.frameStatus = SIRF_START_SEQ_1;
 			break;
 		case SIRF_PAYLOAD_LEN_1: //getting the first byte of payload length
-			if(buf[i]<=0x7F) { //check if it is OK //should be <=0x03 if the payload is maximum 1023??
-				SiRFparser.firstBytePayloadLength=buf[i];
-				SiRFparser.frameStatus=SIRF_PAYLOAD_LEN_2;
-			} else SiRFparser.frameStatus=SIRF_START_SEQ_1;
+			if(buf[i] <= 0x7F) { //check if it is OK //should be <=0x03 if the payload is maximum 1023??
+				SiRFparser.firstBytePayloadLength = buf[i];
+				SiRFparser.frameStatus = SIRF_PAYLOAD_LEN_2;
+			} else SiRFparser.frameStatus = SIRF_START_SEQ_1;
 			break;
 		case SIRF_PAYLOAD_LEN_2: //getting the second byte of payload length
-			SiRFparser.payloadLength=SiRFparser.firstBytePayloadLength*256+buf[i];
-			SiRFparser.frameStatus=SIRF_PAYLOAD;
-			SiRFparser.rcvdBytesOfPayload=0;
+			SiRFparser.payloadLength = SiRFparser.firstBytePayloadLength*256+buf[i];
+			SiRFparser.frameStatus = SIRF_PAYLOAD;
+			SiRFparser.rcvdBytesOfPayload = 0;
 			break;
 		case SIRF_PAYLOAD: //getting bytes of the payload //TODO: implement pre-selection on msgID (first byte of payload)
-			SiRFparser.payload[SiRFparser.rcvdBytesOfPayload++]=buf[i];
-			if(SiRFparser.rcvdBytesOfPayload==SiRFparser.payloadLength) SiRFparser.frameStatus=SIRF_CHECKSUM_1;
+			SiRFparser.payload[SiRFparser.rcvdBytesOfPayload++] = buf[i];
+			if(SiRFparser.rcvdBytesOfPayload == SiRFparser.payloadLength) SiRFparser.frameStatus = SIRF_CHECKSUM_1;
 			break;
 		case SIRF_CHECKSUM_1: //payload finished, getting first byte of checksum
-			if(buf[i]<=0x7F) { //check if it is OK
-				SiRFparser.firstByteChecksum=buf[i];
-				SiRFparser.frameStatus=SIRF_CHECKSUM_2;
-			} else SiRFparser.frameStatus=SIRF_START_SEQ_1;
+			if(buf[i] <= 0x7F) { //check if it is OK
+				SiRFparser.firstByteChecksum = buf[i];
+				SiRFparser.frameStatus = SIRF_CHECKSUM_2;
+			} else SiRFparser.frameStatus = SIRF_START_SEQ_1;
 			break;
 		case SIRF_CHECKSUM_2: //getting the second byte of checksum
-			SiRFparser.checksum=SiRFparser.firstByteChecksum*256+buf[i];
-			SiRFparser.frameStatus=SIRF_END_SEQ_1;
+			SiRFparser.checksum = SiRFparser.firstByteChecksum*256+buf[i];
+			SiRFparser.frameStatus = SIRF_END_SEQ_1;
 			break;
 		case SIRF_END_SEQ_1: //get first byte of end sequence
-			if(buf[i]==0xB0) SiRFparser.frameStatus=SIRF_END_SEQ_2;
+			if(buf[i] == 0xB0) SiRFparser.frameStatus = SIRF_END_SEQ_2;
 			else {
-				SiRFparser.frameStatus=SIRF_START_SEQ_1;
-				SiRFparser.rcvdBytesOfPayload=0;
+				SiRFparser.frameStatus = SIRF_START_SEQ_1;
+				SiRFparser.rcvdBytesOfPayload = 0;
 			}
 			break;
 		case SIRF_END_SEQ_2: //get second byte of end sequence
-			if(buf[i]==0xB3) {
-				int j, calcChecksum=0;
-				for(j=0;j<SiRFparser.payloadLength;j++) calcChecksum=(calcChecksum+SiRFparser.payload[j])&0x7FFF;
-				if(calcChecksum==SiRFparser.checksum) { //CRC check
-					char *payloadCopy=malloc(SiRFparser.payloadLength);
-					if(payloadCopy!=NULL) {
+			if(buf[i] == 0xB3) {
+				int j, calcChecksum = 0;
+				for(j = 0;j < SiRFparser.payloadLength;j++) calcChecksum = (calcChecksum+SiRFparser.payload[j])&0x7FFF;
+				if(calcChecksum == SiRFparser.checksum) { //CRC check
+					char *payloadCopy = malloc(SiRFparser.payloadLength);
+					if(payloadCopy != NULL) {
 						memcpy(payloadCopy,SiRFparser.payload,SiRFparser.payloadLength);
 						processPayload(payloadCopy,SiRFparser.payloadLength,timestamp);
 					}
 				} else printLog("Wrong checksum :(\n");
 			}
-			SiRFparser.rcvdBytesOfPayload=0;
-			SiRFparser.frameStatus=SIRF_START_SEQ_1;
+			SiRFparser.rcvdBytesOfPayload = 0;
+			SiRFparser.frameStatus = SIRF_START_SEQ_1;
 			break;
 		default:
 			break;
@@ -165,9 +165,9 @@ void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes) {
 }
 
 void processPayload(char *payloadCopy, int len, long timestamp) {
-	unsigned char msgID=payloadCopy[0];
+	unsigned char msgID = payloadCopy[0];
 	printLog("Received frame ID: %d of length: %d\n",msgID,len);
-	if(msgID==SIRF_GEODETIC_MSGID && len==SIRF_GEODETIC_MSG_LEN) { //we want to interpret only geodetic
+	if(msgID == SIRF_GEODETIC_MSGID && len == SIRF_GEODETIC_MSG_LEN) { //we want to interpret only geodetic
 //TODO: put the data in the right place: in the gps struct of GPSreceiver
 //		time_t curr_time,gps_time;
 //		struct timeval new_time;
@@ -211,12 +211,12 @@ void processPayload(char *payloadCopy, int len, long timestamp) {
 inline uint16_t endian16_swap(uint16_t val) { //16 bits endianess helper
 	uint16_t temp;
 	temp = val & 0xFF;
-	temp = (val >> 8) | (temp << 8);
+	temp = (val>>8) | (temp<<8);
 	return temp;
 }
 
 inline uint32_t endian32_swap(uint32_t val) { //32 bits endianess hleper
 	uint32_t temp;
-	temp = ( val >> 24) | ((val & 0x00FF0000) >> 8) |  ((val & 0x0000FF00) << 8) | ((val & 0x000000FF) << 24);
+	temp = ( val>>24) | ((val & 0x00FF0000)>>8) |  ((val & 0x0000FF00)<<8) | ((val & 0x000000FF)<<24);
 	return temp;
 }

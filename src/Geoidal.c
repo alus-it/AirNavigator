@@ -28,7 +28,7 @@
 double interpolation2d(double x, double y, double z11, double z12, double z21, double z22);
 double getEGM96data(int x, int y);
 
-const short geoid_data[GEOID_H][GEOID_W]={ //From: www.gliding.ch/manuels/flarm_obstacle_v3.00_en.pdf Source: US NIMA Technical Report ref: DMA TR 8350.2 Table 6.1
+const short geoid_data[GEOID_H][GEOID_W] = { //From: www.gliding.ch/manuels/flarm_obstacle_v3.00_en.pdf Source: US NIMA Technical Report ref: DMA TR 8350.2 Table 6.1
 /*       -180,-170,...                                                            ,0,                                 ...,180   */
 /*-90 */{ -30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30, -30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30}, //0
 /*-80 */{ -53,-54,-55,-52,-48,-42,-38,-38,-29,-26,-26,-24,-23,-21,-19,-16,-12, -8, -4, -1,  1,  4,  4,  6,  5,  4,   2, -6,-15,-24,-33,-40,-48,-50,-53,-52,-53}, //1
@@ -50,18 +50,18 @@ const short geoid_data[GEOID_H][GEOID_W]={ //From: www.gliding.ch/manuels/flarm_
 /* 80 */{   3,  1, -2, -3, -3, -3, -1,  3,  1,  5,  9, 11, 19, 27, 31, 34, 33, 34, 33, 34, 28, 23, 17, 13,  9,  4,   4,  1, -2, -2,  0,  2,  3,  2,  1,  1,  3}, //17
 /* 90 */{  13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13,  13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13}};//18
 
-unsigned char* egm96data=NULL;
+unsigned char* egm96data = NULL;
 
 double interpolation2d(double x, double y, double z11, double z12, double z21, double z22) {
 	return (z22*y*x+z12*(1-y)*x+z21*y*(1-x)+z11*(1-y)*(1-x)); //x and y must be between 0 and 1
 }
 
 double wgs84_to_msl_delta(double lat, double lon) { //It uses the data hard-coded in the table
-	int lati=(int)((90+lat)/10);
-	int loni=(int)((180+lon)/10);
-	if(lati>GEOID_H || loni>GEOID_W || lati<0 || loni<0) return 0;
-	if(loni==GEOID_W) loni=0;
-	if(lati==GEOID_H) return ((double)geoid_data[lati-1][loni]); //If we are really at the North pole
+	int lati = (int)((90+lat)/10);
+	int loni = (int)((180+lon)/10);
+	if(lati > GEOID_H || loni > GEOID_W || lati < 0 || loni < 0) return 0;
+	if(loni == GEOID_W) loni = 0;
+	if(lati == GEOID_H) return ((double)geoid_data[lati-1][loni]); //If we are really at the North pole
 	return(interpolation2d(
 			18+lon/10-(double)loni,
 			9+lat/10-(double)lati,
@@ -72,23 +72,23 @@ double wgs84_to_msl_delta(double lat, double lon) { //It uses the data hard-code
 }
 
 bool GeoidalOpen() {
-	if(egm96data!=NULL) return true; //The data seems already loaded do nothing
-	FILE *egm96dataFile=NULL;
+	if(egm96data != NULL) return true; //The data seems already loaded do nothing
+	FILE *egm96dataFile = NULL;
 	char *egmPath;
 	asprintf(&egmPath,"%segm96s.dem",BASE_PATH);
-	egm96dataFile=fopen(egmPath,"rb");
+	egm96dataFile = fopen(egmPath,"rb");
 	free(egmPath);
-	if(egm96dataFile==NULL) {
+	if(egm96dataFile == NULL) {
 		printLog("ERROR: Unable to open the egm96 geoidal separation data file.\n");
 		return false;
 	}
-	int len=0;
+	int len = 0;
 	fseek(egm96dataFile,0,SEEK_END);
-	len=ftell(egm96dataFile);
+	len = ftell(egm96dataFile);
 	fseek(egm96dataFile,0,SEEK_SET);
-	if(len==EGM96SIZE) {
-		egm96data=(unsigned char*)malloc(len+1);
-		if(egm96data==NULL) {
+	if(len == EGM96SIZE) {
+		egm96data = (unsigned char*)malloc(len+1);
+		if(egm96data == NULL) {
 			fclose(egm96dataFile);
 			printLog("ERROR: Unable to load in memory the egm96 data.\n");
 			return true;
@@ -104,13 +104,13 @@ bool GeoidalOpen() {
 }
 
 bool GeoidalIsOpen() {
-	return(egm96data!=NULL);
+	return(egm96data != NULL);
 }
 
 void GeoidalClose() {
-	if(egm96data!=NULL) {
+	if(egm96data != NULL) {
 		free(egm96data);
-		egm96data=NULL;
+		egm96data = NULL;
 	}
 }
 
@@ -119,18 +119,18 @@ double getEGM96data(int x, int y) {
 }
 
 double GeoidalGetSeparation(double lat, double lon) { //It uses the data from the EGM96 file
-	if(egm96data==NULL) return wgs84_to_msl_delta(lat,lon); //If EGM96 data not available use the hard-coded data
-	double y=(90.0-lat)/2.0;
-	int ilat=(int)y;
-	if(lon<0) lon+=360.0;
-	double x=lon/2.0;
-	int ilon=(int)x;
-	if(ilat>EGM96_H || ilon>EGM96_W || ilat<0 || ilon<0) return 0.0;
-	if(ilat==EGM96_H || ilat==EGM96_H-1) return getEGM96data(ilon,EGM96_H-1); //to prevent to go over -90
+	if(egm96data == NULL) return wgs84_to_msl_delta(lat,lon); //If EGM96 data not available use the hard-coded data
+	double y = (90.0-lat)/2.0;
+	int ilat = (int)y;
+	if(lon < 0) lon += 360.0;
+	double x = lon/2.0;
+	int ilon = (int)x;
+	if(ilat > EGM96_H || ilon > EGM96_W || ilat < 0 || ilon < 0) return 0.0;
+	if(ilat == EGM96_H || ilat == EGM96_H-1) return getEGM96data(ilon,EGM96_H-1); //to prevent to go over -90
 	int ilonp1;
-	if(ilon!=EGM96_W-1) ilonp1=ilon+1;
-	else ilonp1=0; //in this case interpolate through the Greenwich meridian
-	x-=(double)ilon;
-	y-=(double)ilat;
+	if(ilon != EGM96_W-1) ilonp1 = ilon+1;
+	else ilonp1 = 0; //in this case interpolate through the Greenwich meridian
+	x -= (double)ilon;
+	y -= (double)ilat;
 	return interpolation2d(x,y,getEGM96data(ilon,ilat),getEGM96data(ilonp1,ilat),getEGM96data(ilon,ilat+1),getEGM96data(ilonp1,ilat+1));
 }

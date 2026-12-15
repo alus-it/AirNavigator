@@ -56,42 +56,42 @@ static struct GPSreceiverStruct GPSreceiver = {
 };
 
 struct GPSdata gps = {
-	.timestamp=-1,
-	.speedKmh=-100,
-	.speedKnots=-100,
-	.altMt=-100,
-	.altFt=-100,
-	.realAltMt=-100,
-	.realAltFt=-100,
-	.trueTrack=0,
-	.day=-65,
-	.second=-65,
-	.latMinDecimal=-70,
-	.lonMinDecimal=-70,
-	.lat=100,
-	.pdop=50,
-	.hdop=50,
-	.vdop=50,
-	.fixMode=MODE_UNKNOWN
+	.timestamp = -1,
+	.speedKmh = -100,
+	.speedKnots = -100,
+	.altMt = -100,
+	.altFt = -100,
+	.realAltMt = -100,
+	.realAltFt = -100,
+	.trueTrack = 0,
+	.day = -65,
+	.second = -65,
+	.latMinDecimal = -70,
+	.lonMinDecimal = -70,
+	.lat = 100,
+	.pdop = 50,
+	.hdop = 50,
+	.vdop = 50,
+	.fixMode = MODE_UNKNOWN
 };
 
 static bool GPSreceiverIsRunning(void) {
-	if (pthread_mutex_lock(&GPSreceiver.runningMutex)) {
+	if(pthread_mutex_lock(&GPSreceiver.runningMutex)) {
 		printLog("GPSreceiver: ERROR unable to lock reading-state mutex.\n");
 		return false;
 	}
 	bool running = GPSreceiver.running;
-	if (pthread_mutex_unlock(&GPSreceiver.runningMutex)) printLog("GPSreceiver: ERROR unable to unlock reading-state mutex.\n");
+	if(pthread_mutex_unlock(&GPSreceiver.runningMutex)) printLog("GPSreceiver: ERROR unable to unlock reading-state mutex.\n");
 	return running;
 }
 
 static bool setGPSreceiverRunning(bool running) {
-	if (pthread_mutex_lock(&GPSreceiver.runningMutex)) {
+	if(pthread_mutex_lock(&GPSreceiver.runningMutex)) {
 		printLog("GPSreceiver: ERROR unable to lock reading-state mutex.\n");
 		return false;
 	}
 	GPSreceiver.running = running;
-	if (pthread_mutex_unlock(&GPSreceiver.runningMutex)) {
+	if(pthread_mutex_unlock(&GPSreceiver.runningMutex)) {
 		printLog("GPSreceiver: ERROR unable to unlock reading-state mutex.\n");
 		return false;
 	}
@@ -99,149 +99,149 @@ static bool setGPSreceiverRunning(bool running) {
 }
 
 void configureGPSreceiver(void) {
-	if(config.GPSdevName==NULL) config.GPSdevName=strdup("/var/run/gpsfeed"); //Default value
+	if(config.GPSdevName == NULL) config.GPSdevName = strdup("/var/run/gpsfeed"); //Default value
 #ifdef SERIAL_DEVICE
 	switch(config.GPSbaudRate) { //configuration of the serial port
 		case 230400:
-			BAUD=B230400;
+			BAUD = B230400;
 			break;
 		case 115200:
 		default:
-			BAUD=B115200;
+			BAUD = B115200;
 			break;
 		case 57600:
-			BAUD=B57600;
+			BAUD = B57600;
 			break;
 		case 38400:
-			BAUD=B38400;
+			BAUD = B38400;
 			break;
 		case 19200:
-			BAUD=B19200;
+			BAUD = B19200;
 			break;
 		case 9600:
-			BAUD=B9600;
+			BAUD = B9600;
 			break;
 		case 4800:
-			BAUD=B4800;
+			BAUD = B4800;
 			break;
 		case 2400:
-			BAUD=B2400;
+			BAUD = B2400;
 			break;
 		case 1800:
-			BAUD=B1800;
+			BAUD = B1800;
 			break;
 		case 1200:
-			BAUD=B1200;
+			BAUD = B1200;
 			break;
 		case 600:
-			BAUD=B600;
+			BAUD = B600;
 			break;
 		case 300:
-			BAUD=B300;
+			BAUD = B300;
 			break;
 		case 200:
-			BAUD=B200;
+			BAUD = B200;
 			break;
 		case 150:
-			BAUD=B150;
+			BAUD = B150;
 			break;
 		case 134:
-			BAUD=B134;
+			BAUD = B134;
 			break;
 		case 110:
-			BAUD=B110;
+			BAUD = B110;
 			break;
 		case 75:
-			BAUD=B75;
+			BAUD = B75;
 			break;
 		case 50:
-			BAUD=B50;
+			BAUD = B50;
 			break;
 	} //end of switch baud_rate
-	switch(config.GPSdataBits){
+	switch(config.GPSdataBits) {
 		case 8:
 		default:
-			DATABITS=CS8;
+			DATABITS = CS8;
 			break;
 		case 7:
-			DATABITS=CS7;
+			DATABITS = CS7;
 			break;
 		case 6:
-			DATABITS=CS6;
+			DATABITS = CS6;
 			break;
 		case 5:
-			DATABITS=CS5;
+			DATABITS = CS5;
 			break;
 	} //end of switch data_bits
-	switch(config.GPSstopBits){
+	switch(config.GPSstopBits) {
 		case 1:
 		default:
-			STOPBITS=0;
+			STOPBITS = 0;
 			break;
 		case 2:
-			STOPBITS=CSTOPB;
+			STOPBITS = CSTOPB;
 			break;
 	} //end of switch stop bits
-	switch(config.GPSparity){
+	switch(config.GPSparity) {
 		case 0:
 		default: //none
-			PARITYON=0;
-			PARITY=0;
+			PARITYON = 0;
+			PARITY = 0;
 			break;
 		case 1: //odd
-			PARITYON=PARENB;
-			PARITY=PARODD;
+			PARITYON = PARENB;
+			PARITY = PARODD;
 			break;
 		case 2: //even
-			PARITYON=PARENB;
-			PARITY=0;
+			PARITYON = PARENB;
+			PARITY = 0;
 			break;
 	} //end of switch parity
 #endif
 	GeoidalOpen();
-	if (!GPSreceiver.mutexCreated) GPSreceiver.mutexCreated = !pthread_mutex_init(&gps.mutex, NULL);
+	if(!GPSreceiver.mutexCreated) GPSreceiver.mutexCreated = !pthread_mutex_init(&gps.mutex, NULL);
 	updateNumOfTotalSatsInView(0); //Display: at the moment we have no info from GPS
 	updateNumOfActiveSats(0);
 	FBrenderFlush();
 }
 
 void* run(void *ptr) { //listening function, it will be ran in a separate thread
-	static int fd=-1;
-	fd=open(config.GPSdevName,O_RDONLY|O_NOCTTY|O_NONBLOCK); //read only, non blocking
-	if(fd>=0) {
+	static int fd = -1;
+	fd = open(config.GPSdevName,O_RDONLY|O_NOCTTY|O_NONBLOCK); //read only, non blocking
+	if(fd >= 0) {
 		#ifdef SERIAL_DEVICE
 		struct termios oldtio,newtio; //place for old and new port settings for serial port
 		tcgetattr(fd,&oldtio); // save current port settings
-		newtio.c_cflag=BAUD|CRTSCTS|DATABITS|STOPBITS|PARITYON|PARITY|CLOCAL|CREAD; // set new port settings for canonical input processing
-		newtio.c_iflag=IGNPAR;
-		newtio.c_oflag=0;
-		newtio.c_lflag=0; //ICANON;
-		newtio.c_cc[VMIN]=1;
-		newtio.c_cc[VTIME]=0;
+		newtio.c_cflag = BAUD|CRTSCTS|DATABITS|STOPBITS|PARITYON|PARITY|CLOCAL|CREAD; // set new port settings for canonical input processing
+		newtio.c_iflag = IGNPAR;
+		newtio.c_oflag = 0;
+		newtio.c_lflag = 0; //ICANON;
+		newtio.c_cc[VMIN] = 1;
+		newtio.c_cc[VTIME] = 0;
 		tcsetattr(fd,TCSANOW,&newtio); // Set the new options for the port...
 		tcflush(fd,TCIFLUSH);
 		#endif
-		static unsigned char *buf=NULL; //read buffer
-		buf=(unsigned char *) malloc(NMEA_BUFFER_SIZE*sizeof(unsigned char));
-		if (buf!=NULL) {
-			int maxfd=fd+1;
+		static unsigned char *buf = NULL; //read buffer
+		buf = (unsigned char *) malloc(NMEA_BUFFER_SIZE*sizeof(unsigned char));
+		if(buf != NULL) {
+			int maxfd = fd+1;
 			fd_set readfs;
-			int toRead_redBytes=0; // return flag of select() or number of bytes red
+			int toRead_redBytes = 0; // return flag of select() or number of bytes red
 			struct timeval timeout;
-			while(read(fd,buf,NMEA_BUFFER_SIZE)>0); // flush the stream
+			while(read(fd,buf,NMEA_BUFFER_SIZE) > 0); // flush the stream
 			while(GPSreceiverIsRunning()) { // loop while waiting for input
 				FD_ZERO(&readfs);
 				FD_SET(fd, &readfs);
 				timeout.tv_sec = 5; // reset the timeout
 				timeout.tv_usec = 0;
-				toRead_redBytes=select(maxfd,&readfs,NULL,NULL,&timeout); //wait to read because the read is now non-blocking
+				toRead_redBytes = select(maxfd,&readfs,NULL,NULL,&timeout); //wait to read because the read is now non-blocking
 				if(GPSreceiverIsRunning()) { // further check if we want still to read after waiting
-					if(toRead_redBytes==1) {
-						toRead_redBytes=read(fd,buf,NMEA_BUFFER_SIZE);
+					if(toRead_redBytes == 1) {
+						toRead_redBytes = read(fd,buf,NMEA_BUFFER_SIZE);
 						NMEAparserProcessBuffer(buf,toRead_redBytes);
 					} else {
 						setGPSreceiverRunning(false);
-						if(toRead_redBytes==0) printLog("GPSreceiver: WARNING Nothing received on GPS serial port or pipe within 5 seconds, closing device.\n");
+						if(toRead_redBytes == 0) printLog("GPSreceiver: WARNING Nothing received on GPS serial port or pipe within 5 seconds, closing device.\n");
 						else printLog("GPSreceiver: ERROR Unable to wait for input on GPS serial port or pipe on the chosen device.\n");
 					}
 				}
@@ -250,11 +250,11 @@ void* run(void *ptr) { //listening function, it will be ran in a separate thread
 			tcsetattr(fd,TCSANOW,&oldtio); //restore old port settings
 			#endif
 			free(buf);
-			buf=NULL;
+			buf = NULL;
 		} else printLog("GPSreceiver: ERROR unable to allocate read buffer.\n");
 		close(fd); //close the serial port
 	} else {
-		fd=-1;
+		fd = -1;
 		printLog("ERROR: Can't open the GPS serial port or pipe on the chosen device.\n");
 	}
 	setGPSreceiverRunning(false);
@@ -263,16 +263,16 @@ void* run(void *ptr) { //listening function, it will be ran in a separate thread
 }
 
 bool GPSreceiverStart(void) { //function to start the listening thread
-	if (GPSreceiverIsRunning()) return true;
-	if (!GPSreceiver.mutexCreated) configureGPSreceiver();
-	if (GPSreceiver.threadCreated) {
-		if (pthread_join(GPSreceiver.thread,NULL)) {
+	if(GPSreceiverIsRunning()) return true;
+	if(!GPSreceiver.mutexCreated) configureGPSreceiver();
+	if(GPSreceiver.threadCreated) {
+		if(pthread_join(GPSreceiver.thread,NULL)) {
 			printLog("GPSreceiver: ERROR unable to terminate existing reading thread prior to restart it.\n");
 			return false;
 		}
 		else GPSreceiver.threadCreated = false;
 	}
-	if (GPSreceiver.mutexCreated && setGPSreceiverRunning(true)) {
+	if(GPSreceiver.mutexCreated && setGPSreceiverRunning(true)) {
 		if(pthread_create(&GPSreceiver.thread,NULL,run,(void*)NULL)) {
 			setGPSreceiverRunning(false);
 			printLog("GPSreceiver: ERROR unable to create the reading thread.\n");
@@ -283,13 +283,13 @@ bool GPSreceiverStart(void) { //function to start the listening thread
 }
 
 void GPSreceiverClose(void) {
-	if (GPSreceiverIsRunning()) setGPSreceiverRunning(false);
-	if (GPSreceiver.threadCreated) {
-		if (pthread_join(GPSreceiver.thread,NULL)) printLog("GPSreceiver: ERROR unable to terminate the reading thread.\n");
+	if(GPSreceiverIsRunning()) setGPSreceiverRunning(false);
+	if(GPSreceiver.threadCreated) {
+		if(pthread_join(GPSreceiver.thread,NULL)) printLog("GPSreceiver: ERROR unable to terminate the reading thread.\n");
 		else GPSreceiver.threadCreated = false;
 	}
-	if (GPSreceiver.mutexCreated && !GPSreceiver.threadCreated) GPSreceiver.mutexCreated = pthread_mutex_destroy(&gps.mutex);
-	if (!GPSreceiver.threadCreated) GeoidalClose();
+	if(GPSreceiver.mutexCreated && !GPSreceiver.threadCreated) GPSreceiver.mutexCreated = pthread_mutex_destroy(&gps.mutex);
+	if(!GPSreceiver.threadCreated) GeoidalClose();
 }
 
 /*void updateHdiluition(float hDiluition) {
@@ -310,27 +310,27 @@ void updateDiluition(float pDiluition, float hDiluition, float vDiluition) {
 
 bool updateDate(int newDay, int newMonth, int newYear) {
 	if(gps.day == newDay) return false;
-	gps.day=newDay;
-	gps.month=newMonth;
-	gps.year=newYear;
-	if(gps.year<2000) gps.year+=2000;
+	gps.day = newDay;
+	gps.month = newMonth;
+	gps.year = newYear;
+	if(gps.year < 2000) gps.year += 2000;
 	//if(getMainStatus()==MAIN_DISPLAY_HSI) PrintDate(gps.day,gps.month,gps.year);
-	if(getMainStatus()==MAIN_DISPLAY_SUNRISE_SUNSET) {
+	if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
 		//TODO: ....
 	}
 	return true;
 }
 
 void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithNoFix) {
-	if(gps.timestamp!=timestamp) {
-		gps.timestamp=timestamp;
-		gps.hour=newHour;
-		gps.minute=newMin;
-		gps.second=newSec;
-		if(getMainStatus()==MAIN_DISPLAY_HSI) {
+	if(gps.timestamp != timestamp) {
+		gps.timestamp = timestamp;
+		gps.hour = newHour;
+		gps.minute = newMin;
+		gps.second = newSec;
+		if(getMainStatus() == MAIN_DISPLAY_HSI) {
 			PrintTime(gps.hour,gps.minute,gps.second,timeWithNoFix);
 			if(timeWithNoFix) FBrenderFlush();
-		} else if(getMainStatus()==MAIN_DISPLAY_SUNRISE_SUNSET) {
+		} else if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
 			//TODO: ....
 
 			// Arrival location
@@ -349,50 +349,50 @@ void updateTime(float timestamp, int newHour, int newMin, float newSec, bool tim
 }
 
 void updateGroundSpeedAndDirection(float newSpeedKmh, float newSpeedKnots, float newTrueTrack, float newMagneticTrack) {
-	if(newSpeedKnots!=gps.speedKnots) {
-		gps.speedKnots=newSpeedKnots;
-		gps.speedKmh=newSpeedKmh;
-		if(getMainStatus()==MAIN_DISPLAY_HSI) PrintSpeed(newSpeedKmh,newSpeedKnots);
+	if(newSpeedKnots != gps.speedKnots) {
+		gps.speedKnots = newSpeedKnots;
+		gps.speedKmh = newSpeedKmh;
+		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintSpeed(newSpeedKmh,newSpeedKnots);
 	}
-	if(newSpeedKmh>2) if(newTrueTrack!=gps.trueTrack) {
-		gps.trueTrack=newTrueTrack;
-		gps.magneticTrack=newMagneticTrack;
-		if(getMainStatus()==MAIN_DISPLAY_HSI) HSIupdateDir(newTrueTrack);
+	if(newSpeedKmh > 2) if(newTrueTrack != gps.trueTrack) {
+		gps.trueTrack = newTrueTrack;
+		gps.magneticTrack = newMagneticTrack;
+		if(getMainStatus() == MAIN_DISPLAY_HSI) HSIupdateDir(newTrueTrack);
 	}
 	BlackBoxRecordSpeed(Kmh2ms(newSpeedKmh));
-	if(gps.speedKmh>4) BlackBoxRecordCourse(newTrueTrack);
+	if(gps.speedKmh > 4) BlackBoxRecordCourse(newTrueTrack);
 }
 
 void updateSpeed(float newSpeedKnots) {
-	if(newSpeedKnots!=gps.speedKnots) {
-		gps.speedKnots=newSpeedKnots;
-		gps.speedKmh=Nm2Km(newSpeedKnots);
-		if(getMainStatus()==MAIN_DISPLAY_HSI) PrintSpeed(gps.speedKmh,gps.speedKnots);
+	if(newSpeedKnots != gps.speedKnots) {
+		gps.speedKnots = newSpeedKnots;
+		gps.speedKmh = Nm2Km(newSpeedKnots);
+		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintSpeed(gps.speedKmh,gps.speedKnots);
 	}
 	BlackBoxRecordSpeed(Kmh2ms(gps.speedKmh));
 }
 
 void updateNumOfTotalSatsInView(int totalSats) {
-	if(gps.satsInView!=totalSats) {
-		gps.satsInView=totalSats;
-		if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
+	if(gps.satsInView != totalSats) {
+		gps.satsInView = totalSats;
+		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
 	}
 }
 
 void updateNumOfActiveSats(int workingSats) {
-	if(gps.activeSats!=workingSats) {
-		gps.activeSats=workingSats;
-		if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
+	if(gps.activeSats != workingSats) {
+		gps.activeSats = workingSats;
+		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
 	}
 }
 
 void updateFixMode(int fixMode) {
-	if(gps.fixMode!=fixMode) {
-		if(fixMode==MODE_GPS_FIX && (gps.fixMode==MODE_2D_FIX || gps.fixMode==MODE_3D_FIX)) return;
-		gps.fixMode=fixMode;
-		if(getMainStatus()==MAIN_DISPLAY_HSI) {
+	if(gps.fixMode != fixMode) {
+		if(fixMode == MODE_GPS_FIX && (gps.fixMode == MODE_2D_FIX || gps.fixMode == MODE_3D_FIX)) return;
+		gps.fixMode = fixMode;
+		if(getMainStatus() == MAIN_DISPLAY_HSI) {
 			PrintFixMode(fixMode);
-			if(fixMode==MODE_NO_FIX) FBrenderFlush(); //because we want to show it immediately
+			if(fixMode == MODE_NO_FIX) FBrenderFlush(); //because we want to show it immediately
 		}
 	}
 }

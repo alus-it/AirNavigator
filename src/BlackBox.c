@@ -46,40 +46,40 @@ bool openRecordingFile(void);
 void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec);
 
 static struct BlackBoxStruct BlackBox = {
-	.filename=NULL,
-	.tracklogFile=NULL,
-	.status=BBS_NOT_SET
+	.filename = NULL,
+	.tracklogFile = NULL,
+	.status = BBS_NOT_SET
 };
 
 void BlackBoxStart(void) {
-	if(BlackBox.status!=BBS_NOT_SET) return;
-	BlackBox.lastTimestamp=-config.recordTimeInterval;
-	BlackBox.trackPointCounter=0;
-	BlackBox.minlat=90;
-	BlackBox.minlon=180;
-	BlackBox.maxlat=-90;
-	BlackBox.maxlon=-180;
-	BlackBox.updateDist=m2Rad(config.recordMinDist);
-	if(BlackBox.updateDist<MIN_DIST) BlackBox.updateDist=MIN_DIST;
+	if(BlackBox.status != BBS_NOT_SET) return;
+	BlackBox.lastTimestamp = -config.recordTimeInterval;
+	BlackBox.trackPointCounter = 0;
+	BlackBox.minlat = 90;
+	BlackBox.minlon = 180;
+	BlackBox.maxlat = -90;
+	BlackBox.maxlon = -180;
+	BlackBox.updateDist = m2Rad(config.recordMinDist);
+	if(BlackBox.updateDist < MIN_DIST) BlackBox.updateDist = MIN_DIST;
 	struct tm time_str;
-	long currTime=time(NULL); //get current time from internal clock
-	time_str=*localtime(&currTime); //to obtain day, month, year, hour and minute
-	BlackBox.cyear=time_str.tm_year+1900; //year time of creation of the track file
-	BlackBox.cmonth=time_str.tm_mon+1; //month
-	BlackBox.cday=time_str.tm_mday; //creation day
-	BlackBox.chour=time_str.tm_hour; //hour
-	BlackBox.cmin=time_str.tm_min; //minute
-	BlackBox.csec=time_str.tm_sec;
+	long currTime = time(NULL); //get current time from internal clock
+	time_str = *localtime(&currTime); //to obtain day, month, year, hour and minute
+	BlackBox.cyear = time_str.tm_year+1900; //year time of creation of the track file
+	BlackBox.cmonth = time_str.tm_mon+1; //month
+	BlackBox.cday = time_str.tm_mday; //creation day
+	BlackBox.chour = time_str.tm_hour; //hour
+	BlackBox.cmin = time_str.tm_min; //minute
+	BlackBox.csec = time_str.tm_sec;
 	asprintf(&BlackBox.filename,"Track_%d-%02d-%02d_%02d-%02d-%02d.gpx",BlackBox.cyear,BlackBox.cmonth,BlackBox.cday,BlackBox.chour,BlackBox.cmin,BlackBox.csec);
-	BlackBox.status=BBS_WAIT_FIX;
+	BlackBox.status = BBS_WAIT_FIX;
 }
 
 bool openRecordingFile(void) {
 	char *path;
 	asprintf(&path,"%sTracks/%s",BASE_PATH,BlackBox.filename);
-	BlackBox.tracklogFile=fopen(path,"w");
+	BlackBox.tracklogFile = fopen(path,"w");
 	free(path);
-	if(BlackBox.tracklogFile==NULL) {
+	if(BlackBox.tracklogFile == NULL) {
 		printLog("BlackBox ERROR: Unable to write track file.\n");
 		BlackBoxClose();
 		return false;
@@ -93,69 +93,69 @@ bool openRecordingFile(void) {
 			"<name>Track created on %d/%02d/%4d at %2d:%02d:%02d</name>\n"
 			"<src>%s - Device serial number ID: %s</src>\n"
 			"<trkseg>\n",BlackBox.cday,BlackBox.cmonth,BlackBox.cyear,BlackBox.chour,BlackBox.cmin,BlackBox.csec,config.tomtomModel,config.serialNumber);
-	BlackBox.status=BBS_WAIT_POS;
+	BlackBox.status = BBS_WAIT_POS;
 	return true;
 }
 
 void BlackBoxPause(void) {
-	if(BlackBox.status==BBS_WAIT_OPT) BlackBoxCommit();
-	BlackBox.status=BBS_PAUSED;
+	if(BlackBox.status == BBS_WAIT_OPT) BlackBoxCommit();
+	BlackBox.status = BBS_PAUSED;
 }
 
 void BlackBoxResume(void) {
-	if(BlackBox.status==BBS_PAUSED && BlackBox.tracklogFile!=NULL) BlackBox.status=BBS_WAIT_POS;
+	if(BlackBox.status == BBS_PAUSED && BlackBox.tracklogFile != NULL) BlackBox.status = BBS_WAIT_POS;
 }
 
 bool BlackBoxIsStarted(void) {
-	return(BlackBox.status!=BBS_NOT_SET);
+	return(BlackBox.status != BBS_NOT_SET);
 }
 
 bool BlackBoxIsPaused(void) {
-	return(BlackBox.status==BBS_PAUSED);
+	return(BlackBox.status == BBS_PAUSED);
 }
 
 void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec) {
 	BlackBox.trackPointCounter++;
-	BlackBox.lastlat=lat;
-	BlackBox.lastlon=lon;
-	BlackBox.lastTimestamp=timestamp;
-	lat=Rad2Deg(lat);
-	lon=-Rad2Deg(lon); //For the GPX standard East longitudes are positive
-	if(lat<BlackBox.minlat) BlackBox.minlat=lat;
-	if(lon<BlackBox.minlon) BlackBox.minlon=lon;
-	if(lat>BlackBox.maxlat) BlackBox.maxlat=lat;
-	if(lon>BlackBox.maxlon) BlackBox.maxlon=lon;
+	BlackBox.lastlat = lat;
+	BlackBox.lastlon = lon;
+	BlackBox.lastTimestamp = timestamp;
+	lat = Rad2Deg(lat);
+	lon = -Rad2Deg(lon); //For the GPX standard East longitudes are positive
+	if(lat < BlackBox.minlat) BlackBox.minlat = lat;
+	if(lon < BlackBox.minlon) BlackBox.minlon = lon;
+	if(lat > BlackBox.maxlat) BlackBox.maxlat = lat;
+	if(lon > BlackBox.maxlon) BlackBox.maxlon = lon;
 	fprintf(BlackBox.tracklogFile,"<trkpt lat=\"%f\" lon=\"%f\">\n"
 			"<time>%d-%02d-%02dT%02d:%02d:%06.3fZ</time>\n",lat,lon,year,month,day,hour,min,sec);
-	BlackBox.status=BBS_WAIT_OPT;
+	BlackBox.status = BBS_WAIT_OPT;
 }
 
 bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int min, float sec, int day, int month, int year, bool dateChanged) {
-	bool retval=false;
+	bool retval = false;
 	switch(BlackBox.status) {
 		case BBS_WAIT_FIX:
 			if(openRecordingFile()) recordPos(lat,lon,timestamp,year,month,day,hour,min,sec);
 			break;
 		case BBS_WAIT_POS: {
 			double deltaT;
-			if(dateChanged) BlackBox.lastTimestamp-=86400;
-			if(timestamp>BlackBox.lastTimestamp) deltaT=timestamp-BlackBox.lastTimestamp;
+			if(dateChanged) BlackBox.lastTimestamp -= 86400;
+			if(timestamp > BlackBox.lastTimestamp) deltaT = timestamp-BlackBox.lastTimestamp;
 			else {
-				retval=false;
+				retval = false;
 				break;
 			}
-			if(deltaT>=config.recordTimeInterval) {
+			if(deltaT >= config.recordTimeInterval) {
 				double deltaS;
-				deltaS=calcAngularDist(lat,lon,BlackBox.lastlat,BlackBox.lastlon);
-				if(deltaS>=BlackBox.updateDist) {
+				deltaS = calcAngularDist(lat,lon,BlackBox.lastlat,BlackBox.lastlon);
+				if(deltaS >= BlackBox.updateDist) {
 					recordPos(lat,lon,timestamp,year,month,day,hour,min,sec);
-					retval=true;
+					retval = true;
 				}
 			}
 		} break;
 		case BBS_WAIT_OPT:
 			BlackBoxCommit();
-			retval=BlackBoxRecordPos(lat,lon,timestamp,hour,min,sec,day,month,year,dateChanged);
+			retval = BlackBoxRecordPos(lat,lon,timestamp,hour,min,sec,day,month,year,dateChanged);
 			break;
 		case BBS_NOT_SET: //do nothing
 		case BBS_PAUSED: //do nothing
@@ -165,34 +165,34 @@ bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int mi
 }
 
 bool BlackBoxRecordAlt(double alt) {
-	if(BlackBox.status!=BBS_WAIT_OPT) return false;
+	if(BlackBox.status != BBS_WAIT_OPT) return false;
 	fprintf(BlackBox.tracklogFile,"<ele>%.1f</ele>\n",alt);
 	return true;
 }
 
 bool BlackBoxRecordSpeed(double speed) { //Speed in m/s
-	if(BlackBox.status!=BBS_WAIT_OPT) return false;
+	if(BlackBox.status != BBS_WAIT_OPT) return false;
 	fprintf(BlackBox.tracklogFile,"<speed>%.2f</speed>\n",speed);
 	return true;
 }
 
 bool BlackBoxRecordCourse(double course) {
-	if(BlackBox.status!=BBS_WAIT_OPT) return false;
+	if(BlackBox.status != BBS_WAIT_OPT) return false;
 	fprintf(BlackBox.tracklogFile,"<course>%.2f</course>\n",course);
 	return true;
 }
 
 bool BlackBoxCommit(void) {
-	if(BlackBox.status!=BBS_WAIT_OPT) return false;
+	if(BlackBox.status != BBS_WAIT_OPT) return false;
 	fprintf(BlackBox.tracklogFile,"</trkpt>\n");
-	BlackBox.status=BBS_WAIT_POS;
+	BlackBox.status = BBS_WAIT_POS;
 	return true;
 }
 
 void BlackBoxClose(void) {
 	BlackBoxCommit();
-	BlackBox.status=BBS_NOT_SET;
-	if(BlackBox.tracklogFile!=NULL) {
+	BlackBox.status = BBS_NOT_SET;
+	if(BlackBox.tracklogFile != NULL) {
 		fprintf(BlackBox.tracklogFile,"</trkseg>\n"
 				"<number>%ld</number>\n"
 				"</trk>\n"
@@ -213,6 +213,6 @@ void BlackBoxClose(void) {
 		fclose(BlackBox.tracklogFile);
 	}
 	free(BlackBox.filename);
-	BlackBox.filename=NULL;
+	BlackBox.filename = NULL;
 }
 

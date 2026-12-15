@@ -43,11 +43,11 @@ void* runTSreader(void *arg);
 
 static struct TSreaderStruct TSreader = {
 	.reading = false,
-	.tsfd=-1,
-	.touchMutexCreated=false,
-	.touchSignalCreated=false,
-	.touchPending=false,
-	.threadCreated=false,
+	.tsfd = -1,
+	.touchMutexCreated = false,
+	.touchSignalCreated = false,
+	.touchPending = false,
+	.threadCreated = false,
 	.readingMutex = PTHREAD_MUTEX_INITIALIZER
 };
 
@@ -62,12 +62,12 @@ static bool TSreaderIsReading(void) {
 }
 
 static bool setTSreaderReading(bool reading) {
-	if(pthread_mutex_lock(&TSreader.readingMutex)!=0) {
+	if(pthread_mutex_lock(&TSreader.readingMutex) != 0) {
 		printLog("TSreader: ERROR unable to lock reading-state mutex.\n");
 		return false;
 	}
 	TSreader.reading = reading;
-	if(pthread_mutex_unlock(&TSreader.readingMutex)!=0) {
+	if(pthread_mutex_unlock(&TSreader.readingMutex) != 0) {
 		printLog("TSreader: ERROR unable to unlock reading-state mutex.\n");
 		return false;
 	}
@@ -76,33 +76,33 @@ static bool setTSreaderReading(bool reading) {
 
 void TSreaderRelease(void) {
 	if(TSreader.touchSignalCreated) {
-		if(pthread_cond_destroy(&TSreader.lastTouchSignal)==0) TSreader.touchSignalCreated=false;
+		if(pthread_cond_destroy(&TSreader.lastTouchSignal) == 0) TSreader.touchSignalCreated = false;
 		else printLog("TSreader: ERROR unable to destroy touch condition variable.\n");
 	}
 	if(TSreader.touchMutexCreated) {
-		if(pthread_mutex_destroy(&TSreader.lastTouchMutex)==0) TSreader.touchMutexCreated=false;
+		if(pthread_mutex_destroy(&TSreader.lastTouchMutex) == 0) TSreader.touchMutexCreated = false;
 		else printLog("TSreader: ERROR unable to destroy touch mutex.\n");
 	}
-	if(TSreader.tsfd>=0) close(TSreader.tsfd);
-	TSreader.tsfd=-1;
-	TSreader.touchPending=false;
+	if(TSreader.tsfd >= 0) close(TSreader.tsfd);
+	TSreader.tsfd = -1;
+	TSreader.touchPending = false;
 	setTSreaderReading(false);
 }
 
 bool initializeTSreader(void) {
-	if(pthread_mutex_init(&TSreader.lastTouchMutex,NULL)!=0) {
+	if(pthread_mutex_init(&TSreader.lastTouchMutex,NULL) != 0) {
 		printLog("TSreader: ERROR while initializing touch mutex.\n");
 		return false;
 	}
-	TSreader.touchMutexCreated=true;
-	if(pthread_cond_init(&TSreader.lastTouchSignal,NULL)!=0) {
+	TSreader.touchMutexCreated = true;
+	if(pthread_cond_init(&TSreader.lastTouchSignal,NULL) != 0) {
 		printLog("TSreader: ERROR while initializing touch condition variable.\n");
 		TSreaderRelease();
 		return false;
 	}
-	TSreader.touchSignalCreated=true;
-	TSreader.tsfd=open("/dev/ts",O_RDONLY|O_NOCTTY|O_NONBLOCK);
-	if(TSreader.tsfd<0) {
+	TSreader.touchSignalCreated = true;
+	TSreader.tsfd = open("/dev/ts",O_RDONLY|O_NOCTTY|O_NONBLOCK);
+	if(TSreader.tsfd < 0) {
 		printLog("TSreader: ERROR can't open the device: /dev/ts\n");
 		TSreaderRelease();
 		return false;
@@ -118,45 +118,45 @@ bool initializeTSreader(void) {
 void* runTSreader(void *arg) { //This is the thread listening for input on the touch screen
 	(void)arg;
 	fd_set fdset;
-	int maxfd=TSreader.tsfd+1;
+	int maxfd = TSreader.tsfd+1;
 	int read_len;
 	while(TSreaderIsReading()) { //loop while waiting for input
 		FD_ZERO(&fdset);
 		FD_SET(TSreader.tsfd, &fdset);
 		struct timeval timeout;
-		timeout.tv_sec=1;
-		timeout.tv_usec=0;
-		int ready=select(maxfd,&fdset,NULL,NULL,&timeout);
-		if(ready==0) continue;
-		if(ready<0) {
-			if(errno==EINTR) continue;
+		timeout.tv_sec = 1;
+		timeout.tv_usec = 0;
+		int ready = select(maxfd,&fdset,NULL,NULL,&timeout);
+		if(ready == 0) continue;
+		if(ready < 0) {
+			if(errno == EINTR) continue;
 			printLog("TSreader: ERROR select failed: %s\n",strerror(errno));
 			break;
 		}
 		if(!TSreaderIsReading()) break;
 		TS_EVENT event;
-		read_len=read(TSreader.tsfd,&event,sizeof(TS_EVENT));
-		if(read_len==sizeof(TS_EVENT)) {
-			if(event.pressure==0) { //to detect when the finger is going away from the screen so the touch is completed
-				if(pthread_mutex_lock(&TSreader.lastTouchMutex)!=0) {
+		read_len = read(TSreader.tsfd,&event,sizeof(TS_EVENT));
+		if(read_len == sizeof(TS_EVENT)) {
+			if(event.pressure == 0) { //to detect when the finger is going away from the screen so the touch is completed
+				if(pthread_mutex_lock(&TSreader.lastTouchMutex) != 0) {
 					printLog("TSreader: ERROR unable to lock touch mutex.\n");
 					break;
 				}
-				TSreader.lastTouch=event; //it's a simple struct no need to use memcpy
-				TSreader.touchPending=true;
+				TSreader.lastTouch = event; //it's a simple struct no need to use memcpy
+				TSreader.touchPending = true;
 				pthread_cond_signal(&TSreader.lastTouchSignal); //signal that there is a new touch
-				if(pthread_mutex_unlock(&TSreader.lastTouchMutex)!=0) {
+				if(pthread_mutex_unlock(&TSreader.lastTouchMutex) != 0) {
 					printLog("TSreader: ERROR unable to unlock touch mutex.\n");
 					break;
 				}
 			}
-		} else if(read_len<0 && errno!=EAGAIN && errno!=EINTR) {
+		} else if(read_len < 0 && errno != EAGAIN && errno != EINTR) {
 			printLog("TSreader: ERROR read failed: %s\n",strerror(errno));
 			break;
 		}
 	}
 	setTSreaderReading(false);
-	if(TSreader.touchMutexCreated && pthread_mutex_lock(&TSreader.lastTouchMutex)==0) {
+	if(TSreader.touchMutexCreated && pthread_mutex_lock(&TSreader.lastTouchMutex) == 0) {
 		pthread_cond_broadcast(&TSreader.lastTouchSignal);
 		pthread_mutex_unlock(&TSreader.lastTouchMutex);
 	}
@@ -164,11 +164,11 @@ void* runTSreader(void *arg) { //This is the thread listening for input on the t
 }
 
 bool TSreaderStart() {
-	if (TSreaderIsReading()) return true;
-	if (TSreader.tsfd == -1 && !initializeTSreader()) return false;
+	if(TSreaderIsReading()) return true;
+	if(TSreader.tsfd == -1 && !initializeTSreader()) return false;
 	if(!TSreaderIsReading()) {
 		if(TSreader.threadCreated) {
-			if(pthread_join(TSreader.thread,NULL)!=0) {
+			if(pthread_join(TSreader.thread,NULL) != 0) {
 				printLog("TSreader: ERROR unable to join the previous reading thread.\n");
 				return false;
 			}
@@ -186,28 +186,28 @@ bool TSreaderStart() {
 }
 
 void TSreaderClose() {
-	if (TSreaderIsReading()) {
+	if(TSreaderIsReading()) {
 		if(!setTSreaderReading(false)) return;
 		if(TSreader.touchMutexCreated && !pthread_mutex_lock(&TSreader.lastTouchMutex)) {
 			pthread_cond_broadcast(&TSreader.lastTouchSignal);
 			pthread_mutex_unlock(&TSreader.lastTouchMutex);
 		}
 	}
-	if (TSreader.threadCreated) {
+	if(TSreader.threadCreated) {
 		if(pthread_join(TSreader.thread,NULL)) {
 			printLog("TSreader: ERROR unable to join the reading thread.\n");
 			return;
 		}
-		TSreader.threadCreated=false;
+		TSreader.threadCreated = false;
 	}
 	TSreaderRelease();
 }
 
 bool TSreaderGetTouch(TS_EVENT *lastTouch) {
-	if(lastTouch==NULL || !TSreader.touchMutexCreated || !TSreader.touchSignalCreated) return false;
+	if(lastTouch == NULL || !TSreader.touchMutexCreated || !TSreader.touchSignalCreated) return false;
 	if(pthread_mutex_lock(&TSreader.lastTouchMutex)) return false;
 	while(!TSreader.touchPending && TSreaderIsReading()) {
-		if(pthread_cond_wait(&TSreader.lastTouchSignal,&TSreader.lastTouchMutex)!=0) {
+		if(pthread_cond_wait(&TSreader.lastTouchSignal,&TSreader.lastTouchMutex) != 0) {
 			pthread_mutex_unlock(&TSreader.lastTouchMutex);
 			return false;
 		}
@@ -216,8 +216,8 @@ bool TSreaderGetTouch(TS_EVENT *lastTouch) {
 		pthread_mutex_unlock(&TSreader.lastTouchMutex);
 		return false;
 	}
-	*lastTouch=TSreader.lastTouch; //get a copy of the coordinates of the last touch
-	TSreader.touchPending=false;
+	*lastTouch = TSreader.lastTouch; //get a copy of the coordinates of the last touch
+	TSreader.touchPending = false;
 	if(pthread_mutex_unlock(&TSreader.lastTouchMutex)) return false;
 	return true;
 }

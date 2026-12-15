@@ -45,15 +45,15 @@ void FBrenderScroll(int target_y, int source_y, int height);
 unsigned long FixSqrt(unsigned long x);
 
 static struct FBrenderStruct FBrender = {
-	.fbfd=-1,
-	.screensize=0,
-	.fbp=0,
-	.fbbackp=0,
-	.iClipTop=0,
-	.iClipBottom=272,
-	.iClipMin=0,
-	.iClipMax=480,
-	.isOpen=-1
+	.fbfd = -1,
+	.screensize = 0,
+	.fbp = 0,
+	.fbbackp = 0,
+	.iClipTop = 0,
+	.iClipBottom = 272,
+	.iClipMin = 0,
+	.iClipMax = 480,
+	.isOpen = -1
 };
 
 unsigned short Color(int r, int g, int b) {
@@ -65,73 +65,73 @@ int FBrenderBpp(void) {
 }
 
 short FBrenderOpen(void) {
-	FBrender.fbfd=open("/dev/fb",O_RDWR);
+	FBrender.fbfd = open("/dev/fb",O_RDWR);
 	if(!FBrender.fbfd) { //open the framebuffer
 		printf("FATAL ERROR: Impossible to open the framebuffer.\n");
-		FBrender.isOpen=-1;
+		FBrender.isOpen = -1;
 		return 0;
 	}
 	if(ioctl(FBrender.fbfd,FBIOGET_FSCREENINFO,&FBrender.finfo)) { // Get fixed screen information
 		printf("FATAL ERROR: Impossible to get fixed screen information from framebuffer.\n");
 		close(FBrender.fbfd);
-		FBrender.isOpen=-2;
+		FBrender.isOpen = -2;
 		return 0;
 	}
 	if(ioctl(FBrender.fbfd,FBIOGET_VSCREENINFO,&FBrender.vinfo)) { // Get variable screen information
 		printf("FATAL ERROR: Impossible to get variable screen information from framebuffer.\n");
 		close(FBrender.fbfd);
-		FBrender.isOpen=-3;
+		FBrender.isOpen = -3;
 		return 0;
 	}
-	screen.width=FBrender.vinfo.xres;
-	screen.height=FBrender.vinfo.yres;
-	FBrender.iClipTop=0;
-	FBrender.iClipBottom=screen.height;
-	FBrender.iClipMin=0;
-	FBrender.iClipMax=screen.width;
-	FBrender.screensize=FBrender.vinfo.xres*FBrender.vinfo.yres*FBrender.vinfo.bits_per_pixel/8; // Figure out the size of the screen in bytes
-	FBrender.fbp=(char *)mmap(0,FBrender.screensize,PROT_READ|PROT_WRITE,MAP_SHARED,FBrender.fbfd,0); // Map the device to memory
-	if((int)FBrender.fbp==-1) {
+	screen.width = FBrender.vinfo.xres;
+	screen.height = FBrender.vinfo.yres;
+	FBrender.iClipTop = 0;
+	FBrender.iClipBottom = screen.height;
+	FBrender.iClipMin = 0;
+	FBrender.iClipMax = screen.width;
+	FBrender.screensize = FBrender.vinfo.xres*FBrender.vinfo.yres*FBrender.vinfo.bits_per_pixel/8; // Figure out the size of the screen in bytes
+	FBrender.fbp = (char *)mmap(0,FBrender.screensize,PROT_READ|PROT_WRITE,MAP_SHARED,FBrender.fbfd,0); // Map the device to memory
+	if((int)FBrender.fbp == -1) {
 		printf("FATAL ERROR: Impossible to map the screen device to memory.\n");
 		munmap(FBrender.fbp,FBrender.screensize);
 		close(FBrender.fbfd);
-		FBrender.isOpen=-4;
+		FBrender.isOpen = -4;
 		return 0;
 	}
-	FBrender.fbbackp=(char*)malloc(FBrender.screensize);
-	FBrender.isOpen=1;
+	FBrender.fbbackp = (char*)malloc(FBrender.screensize);
+	FBrender.isOpen = 1;
 	return 1;
 }
 
 void FBrenderClose(void) {
-	if(FBrender.isOpen!=1) return;
-	if(FBrender.fbfd>0) {
+	if(FBrender.isOpen != 1) return;
+	if(FBrender.fbfd > 0) {
 		munmap(FBrender.fbp,FBrender.screensize);
 		close(FBrender.fbfd);
 	}
 	if(FBrender.fbbackp) free(FBrender.fbbackp);
-	FBrender.fbfd=-1;
+	FBrender.fbfd = -1;
 }
 
 void FBrenderClear(int aFromY, int aNrLines, unsigned short aColor) {
-	unsigned short *ptr=(unsigned short*)(FBrender.fbbackp+aFromY*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
-	unsigned short *endp=ptr+aNrLines*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/16);
-	while(ptr<endp) {
-		*ptr++=aColor;
-		*ptr++=aColor;
-		*ptr++=aColor;
-		*ptr++=aColor;
+	unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+aFromY*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
+	unsigned short *endp = ptr+aNrLines*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/16);
+	while(ptr < endp) {
+		*ptr++ = aColor;
+		*ptr++ = aColor;
+		*ptr++ = aColor;
+		*ptr++ = aColor;
 	}
 }
 
 inline void FBrenderPutPixel(int x, int y, unsigned short color) {
-	unsigned short *ptr=(unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
-	ptr+=x;
-	*ptr=color;
+	unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
+	ptr += x;
+	*ptr = color;
 }
 
 // Character set
-static const unsigned char asciiTable[]={0x00,0x00,0x00,0x00,0x00,//0x00,
+static const unsigned char asciiTable[] = {0x00,0x00,0x00,0x00,0x00,//0x00,
 		0x00,0x00,0x5F,0x00,0x00,//0x00,
 		0x00,0x07,0x00,0x07,0x00,//0x00,
 		0x14,0x7F,0x14,0x7F,0x14,//0x00,
@@ -231,85 +231,85 @@ static const unsigned char asciiTable[]={0x00,0x00,0x00,0x00,0x00,//0x00,
 
 void FBrenderBlitCharacter(int x, int y, unsigned short aColor, unsigned short aBackColor, char character) {
 	unsigned char data0,data1,data2,data3,data4;
-	if(x<0||y<0) return;
-	if(x>screen.width-CHAR_WIDTH-1||y>screen.height-7) return;
-	if((character<32)||(character>126)) character=' ';
-	const unsigned char *aptr=&asciiTable[(character-32)*5];
-	data0=*aptr++;
-	data1=*aptr++;
-	data2=*aptr++;
-	data3=*aptr++;
-	data4=*aptr;
-	register unsigned short *ptr=(unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
-	ptr+=x;
-	register unsigned short *endp=ptr+CHAR_WIDTH*screen.width;
-	while(ptr<endp) {
-		if(data0&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data0>>=1;
-		if(data1&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data1>>=1;
-		if(data2&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data2>>=1;
-		if(data3&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data3>>=1;
-		if(data4&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data4>>=1;
-		ptr+=screen.width-(CHAR_WIDTH-3);
+	if(x < 0||y < 0) return;
+	if(x > screen.width-CHAR_WIDTH-1||y > screen.height-7) return;
+	if((character < 32)||(character > 126)) character = ' ';
+	const unsigned char *aptr = &asciiTable[(character-32)*5];
+	data0 = *aptr++;
+	data1 = *aptr++;
+	data2 = *aptr++;
+	data3 = *aptr++;
+	data4 = *aptr;
+	register unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
+	ptr += x;
+	register unsigned short *endp = ptr+CHAR_WIDTH*screen.width;
+	while(ptr < endp) {
+		if(data0&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data0 >>= 1;
+		if(data1&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data1 >>= 1;
+		if(data2&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data2 >>= 1;
+		if(data3&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data3 >>= 1;
+		if(data4&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data4 >>= 1;
+		ptr += screen.width-(CHAR_WIDTH-3);
 	}
 }
 
 void FBrenderBlitCharacterItalic(int x, int y, unsigned short aColor, unsigned short aBackColor, char character) {
 	unsigned char data0,data1,data2,data3,data4;
-	if(x<0||y<0) return;
-	if(x>screen.width-CHAR_WIDTH-1||y>screen.height-7) return;
-	if((character<32)||(character>126)) character=' ';
-	const unsigned char *aptr=&asciiTable[(character-32)*5];
-	data0=*aptr++;
-	data1=*aptr++;
-	data2=*aptr++;
-	data3=*aptr++;
-	data4=*aptr;
-	register unsigned short *ptr=(unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
-	ptr+=x;
-	register unsigned short *endp=ptr+CHAR_WIDTH*screen.width;
-	while(ptr<endp) {
-		if(data0&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data0>>=1;
-		if(data1&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data1>>=1;
-		if(data2&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data2>>=1;
-		if(data3&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data3>>=1;
-		if(data4&1) *ptr++=aColor;
-		else *ptr++=aBackColor;
-		data4>>=1;
-		ptr+=screen.width-(CHAR_WIDTH-2);
+	if(x < 0||y < 0) return;
+	if(x > screen.width-CHAR_WIDTH-1||y > screen.height-7) return;
+	if((character < 32)||(character > 126)) character = ' ';
+	const unsigned char *aptr = &asciiTable[(character-32)*5];
+	data0 = *aptr++;
+	data1 = *aptr++;
+	data2 = *aptr++;
+	data3 = *aptr++;
+	data4 = *aptr;
+	register unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
+	ptr += x;
+	register unsigned short *endp = ptr+CHAR_WIDTH*screen.width;
+	while(ptr < endp) {
+		if(data0&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data0 >>= 1;
+		if(data1&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data1 >>= 1;
+		if(data2&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data2 >>= 1;
+		if(data3&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data3 >>= 1;
+		if(data4&1) *ptr++ = aColor;
+		else *ptr++ = aBackColor;
+		data4 >>= 1;
+		ptr += screen.width-(CHAR_WIDTH-2);
 	}
 }
 
 int FBrenderBlitText(int x, int y, unsigned short aColor, unsigned short aBackColor, bool italic, const char *args, ...) {
-	int done=-1;
-	if(args!=NULL) {
+	int done = -1;
+	if(args != NULL) {
 		va_list arg;
 		va_start(arg,args);
 		char *str;
-		done=vasprintf(&str,args,arg);
+		done = vasprintf(&str,args,arg);
 		if(done) {
-			int i=0;
+			int i = 0;
 			while(str[i]) {
 				if(italic) FBrenderBlitCharacterItalic(x,y,aColor,aBackColor,str[i]);
 				else FBrenderBlitCharacter(x,y,aColor,aBackColor,str[i]);
-				x+=CHAR_WIDTH;
+				x += CHAR_WIDTH;
 				i++;
 			}
 		}
@@ -328,71 +328,71 @@ void FBrenderScroll(int target_y, int source_y, int height) {
 
 unsigned long FixSqrt(unsigned long x) {
 	unsigned long r,nr,m;
-	r=0;
-	m=0x40000000;
+	r = 0;
+	m = 0x40000000;
 	do {
-		nr=r+m;
-		if(nr<=x) {
-			x-=nr;
-			r=nr+m;
+		nr = r+m;
+		if(nr <= x) {
+			x -= nr;
+			r = nr+m;
 		}
-		r>>=1;
-		m>>=2;
-	} while(m!=0);
-	if(x>r) r++;
+		r >>= 1;
+		m >>= 2;
+	} while(m != 0);
+	if(x > r) r++;
 	return r;
 }
 
 void DrawHorizontalLine(int X, int Y, int width, unsigned short color) {
-	register int w=width; // in pixels
-	if(Y<FBrender.iClipTop) return;
-	if(Y>=FBrender.iClipBottom) return;
-	if(FBrender.iClipMin-X>0) {// clip left margin
-		w-=(FBrender.iClipMin-X);
-		X=FBrender.iClipMin;
+	register int w = width; // in pixels
+	if(Y < FBrender.iClipTop) return;
+	if(Y >= FBrender.iClipBottom) return;
+	if(FBrender.iClipMin-X > 0) {// clip left margin
+		w -= (FBrender.iClipMin-X);
+		X = FBrender.iClipMin;
 	}
-	if(w>FBrender.iClipMax-X) w=FBrender.iClipMax-X; // clip right margin
-	while(w-->0) FBrenderPutPixel(X++,Y,color); // put the pixels...
+	if(w > FBrender.iClipMax-X) w = FBrender.iClipMax-X; // clip right margin
+	while(w-- > 0) FBrenderPutPixel(X++,Y,color); // put the pixels...
 }
 
 void FillCircle(int cx, int cy, int aRad, unsigned short color) {
 	int y;
-	for(y=cy-aRad;y<=cy+aRad;++y) {
+	for(y = cy-aRad;y <= cy+aRad;++y) {
 		register unsigned long tmp;
-		tmp=aRad*aRad-(y-cy)*(y-cy);
-		tmp=FixSqrt(tmp);
+		tmp = aRad*aRad-(y-cy)*(y-cy);
+		tmp = FixSqrt(tmp);
 		DrawHorizontalLine(cx-tmp,y,tmp<<1,color);
 	}
 }
 
 void PutLinePoint(int x, int y, unsigned short color, int width) {
-	if(width>1) FillCircle(x,y,width,color);
+	if(width > 1) FillCircle(x,y,width,color);
 	else FBrenderPutPixel(x,y,color);
 }
 
 void DrawTwoPointsLine(int ax, int ay, int bx, int by, unsigned short color) {
-	if(ax!=bx) { //non vertical line
-		double m=(double)(by-ay)/(double)(bx-ax);
-		double q=ay-m*ax;
-		if(m<-1 || m>1) {
+	if(ax != bx) { //non vertical line
+		double m = (double)(by-ay)/(double)(bx-ax);
+		double q = ay-m*ax;
+		if(m < -1 || m > 1) {
 			int y;
-			if(by>ay) for(y=ay;y<by;y++) FBrenderPutPixel(((int)round((y-q)/m)),y,color);
-			else for(y=by;y<ay;y++) FBrenderPutPixel(((int)round((y-q)/m)),y,color);
+			if(by > ay) for(y = ay;y < by;y++) FBrenderPutPixel(((int)round((y-q)/m)),y,color);
+			else for(y = by;y < ay;y++) FBrenderPutPixel(((int)round((y-q)/m)),y,color);
 		} else {
 			int x;
-			if(bx>ax) for(x=ax;x<bx;x++) FBrenderPutPixel(x,((int)round(m*x+q)),color);
-			else for(x=bx;x<ax;x++) FBrenderPutPixel(x,((int)round(m*x+q)),color);
+			if(bx > ax) for(x = ax;x < bx;x++) FBrenderPutPixel(x,((int)round(m*x+q)),color);
+			else for(x = bx;x < ax;x++) FBrenderPutPixel(x,((int)round(m*x+q)),color);
 		}
 	} else { //vertical line
 		int y;
-		if(by>ay) for(y=ay;y<by;y++) FBrenderPutPixel(ax,y,color);
-		else for(y=by;y<ay;y++) FBrenderPutPixel(bx,y,color);
+		if(by > ay) for(y = ay;y < by;y++) FBrenderPutPixel(ax,y,color);
+		else for(y = by;y < ay;y++) FBrenderPutPixel(bx,y,color);
 	}
 }
 
 void FillRect(int ulx, int uly, int drx, int dry, unsigned short color) {
-	int y,lenght=drx-ulx;
-	for(y=uly;y<=dry;y++) DrawHorizontalLine(ulx,y,lenght,color);
+	int y,lenght = drx-ulx;
+	for(y = uly;y <= dry;y++) DrawHorizontalLine(ulx,y,lenght,color);
 }
 
 void DrawButton(int x, int y, bool active, const char *label, ...) {
@@ -506,14 +506,14 @@ void FillTriangle(const int ax, const int ay, const int bx, const int by, const 
 }*/
 
 void PrintPosition(int latD, int latM, double latS, short N, int lonD, int lonM, double lonS, short E) {
-	if(screen.height!=240) {
+	if(screen.height != 240) {
 		FBrenderBlitText(screen.height+28,2,config.colorSchema.text,config.colorSchema.background,false,"%3d %2d' %6.3f\" %c ",latD,latM,latS,N?'N':'S');
 		FBrenderBlitText(screen.height+28,12,config.colorSchema.text,config.colorSchema.background,false,"%3d %2d' %6.3f\" %c ",lonD,lonM,lonS,E?'E':'W');
 	}
 }
 
 void PrintSpeed(double speedKmh, double speedKnots) {
-	if(screen.height!=240) {
+	if(screen.height != 240) {
 		switch(config.speedUnit) {
 			case KNOTS:
 				FBrenderBlitText(screen.height+28,32,config.colorSchema.text,config.colorSchema.background,false,"GS: %7.2f Knots",speedKnots);
@@ -543,19 +543,19 @@ void PrintSpeed(double speedKmh, double speedKnots) {
 void PrintNavStatus(int navStatus, char *WPname) {
 	char *statusName;
 	switch((enum navigatorStatus)navStatus) {
-			case NAV_STATUS_NOT_INIT:         statusName=strdup("Nav not set   "); break;
-			case NAV_STATUS_NO_ROUTE_SET:     statusName=strdup("No route set  "); break;
-			case NAV_STATUS_TO_START_NAV:     statusName=strdup("Ready to start"); break;
-			case NAV_STATUS_WAIT_FIX:         statusName=strdup("Waiting FIX   "); break;
-			case NAV_STATUS_NAV_TO_DPT:       statusName=strdup("Nav to Depart."); break;
-			case NAV_STATUS_NAV_TO_WPT:       statusName=strdup("Nav to WPT    "); break;
+			case NAV_STATUS_NOT_INIT:         statusName = strdup("Nav not set   "); break;
+			case NAV_STATUS_NO_ROUTE_SET:     statusName = strdup("No route set  "); break;
+			case NAV_STATUS_TO_START_NAV:     statusName = strdup("Ready to start"); break;
+			case NAV_STATUS_WAIT_FIX:         statusName = strdup("Waiting FIX   "); break;
+			case NAV_STATUS_NAV_TO_DPT:       statusName = strdup("Nav to Depart."); break;
+			case NAV_STATUS_NAV_TO_WPT:       statusName = strdup("Nav to WPT    "); break;
 			case NAV_STATUS_NAV_TO_DST:
-			case NAV_STATUS_NAV_TO_SINGLE_WP: statusName=strdup("Nav to Dest.  "); break;
-			case NAV_STATUS_END_NAV:          statusName=strdup("Nav ended     "); break;
-			case NAV_STATUS_NAV_BUSY:         statusName=strdup("Busy, planning"); break;
-			default:                          statusName=strdup("Unknown       "); break;
+			case NAV_STATUS_NAV_TO_SINGLE_WP: statusName = strdup("Nav to Dest.  "); break;
+			case NAV_STATUS_END_NAV:          statusName = strdup("Nav ended     "); break;
+			case NAV_STATUS_NAV_BUSY:         statusName = strdup("Busy, planning"); break;
+			default:                          statusName = strdup("Unknown       "); break;
 	}
-	if(screen.height!=240) {
+	if(screen.height != 240) {
 		FBrenderBlitText(screen.height+28,52,config.colorSchema.text,config.colorSchema.background,false,"NAV: %s       ",statusName);
 		FBrenderBlitText(screen.height+28,62,config.colorSchema.text,config.colorSchema.background,false,"WPT: %s                 ",WPname);
 	} else {
@@ -566,7 +566,7 @@ void PrintNavStatus(int navStatus, char *WPname) {
 }
 
 void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours) {
-	if(screen.height!=240) {
+	if(screen.height != 240) {
 		switch(config.distUnit) { //Distance To Go
 			case NM:
 				FBrenderBlitText(screen.height+28,72,config.colorSchema.text,config.colorSchema.background,false,"DTG: %7.3f NM    ",Km2Nm(distKm));
@@ -579,7 +579,7 @@ void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours
 				FBrenderBlitText(screen.height+28,72,config.colorSchema.text,config.colorSchema.background,false,"DTG: %7.3f Km    ",distKm);
 				/* no break */
 		}
-		if(averageSpeedKmh>0) switch(config.speedUnit) {
+		if(averageSpeedKmh > 0) switch(config.speedUnit) {
 			case KNOTS:
 				FBrenderBlitText(screen.height+28,92,config.colorSchema.text,config.colorSchema.background,false,"AS: %5.1f Knots   ",Km2Nm(averageSpeedKmh));
 				break;
@@ -603,13 +603,13 @@ void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours
 				FBrenderBlitText(screen.height+28,72,config.colorSchema.text,config.colorSchema.background,false,"%.2f Km    ",distKm);
 				/* no break */
 	}
-	if(hours<100 && hours>0) {
+	if(hours < 100 && hours > 0) {
 		int hour,min;
 		float sec;
 		convertDecimal2DegMinSec(hours,&hour,&min,&sec); //Estimated Time Enroute
-		if(screen.height!=240) FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"ETE: %2d:%02d:%02.0f    ",hour,min,sec);
+		if(screen.height != 240) FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"ETE: %2d:%02d:%02.0f    ",hour,min,sec);
 		else FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"%2d:%02d    ",hour,min);
-	} else if(screen.height!=240) FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"ETE: --:--:--    ");
+	} else if(screen.height != 240) FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"ETE: --:--:--    ");
 		else FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"--:--    ");
 }
 
@@ -629,7 +629,7 @@ void PrintNavDTG(double distRad) { //Distance To Go
 }
 
 void PrintNavTrackATD(double atdRad) {
-	if(screen.height!=240) switch(config.distUnit) {
+	if(screen.height != 240) switch(config.distUnit) {
 		case NM:
 			FBrenderBlitText(screen.height+28,82,config.colorSchema.text,config.colorSchema.background,false,"ATD: %7.3f NM  ",Rad2Nm(atdRad));
 			break;
@@ -656,7 +656,7 @@ void PrintTurnRate(double DegMin) {
 }*/
 
 void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double timeHours) {
-	if(screen.height!=240) {
+	if(screen.height != 240) {
 		switch(config.distUnit) {
 			case NM:
 				FBrenderBlitText(screen.height+28,172,config.colorSchema.text,config.colorSchema.background,false,"Tot DTG: %7.3f NM     ",Km2Nm(distKm));
@@ -669,7 +669,7 @@ void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double time
 				FBrenderBlitText(screen.height+28,172,config.colorSchema.text,config.colorSchema.background,false,"Tot DTG: %7.3f Km     ",distKm);
 				/* no break */
 		}
-		if(averageSpeedKmh>0) switch(config.speedUnit) {
+		if(averageSpeedKmh > 0) switch(config.speedUnit) {
 			case KNOTS:
 				FBrenderBlitText(screen.height+28,182,config.colorSchema.text,config.colorSchema.background,false,"AS: %5.1f Knots   ",Km2Nm(averageSpeedKmh));
 				break;
@@ -694,8 +694,8 @@ void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double time
 			/* no break */
 	}
 	//TODO: Continue here with the conversion to smaller screen
-	if(timeHours<48 && timeHours>0) {
-		if(timeHours>24) timeHours-=24;
+	if(timeHours < 48 && timeHours > 0) {
+		if(timeHours > 24) timeHours -= 24;
 		int hour,min;
 		float sec;
 		convertDecimal2DegMinSec(timeHours,&hour,&min,&sec);
@@ -713,9 +713,9 @@ void PrintTime(int hour, int minute, float second, short waring) {
 
 void PrintNumOfSats(int activeSats, int satsInView) {
 	unsigned short color;
-	if(activeSats>3) color=config.colorSchema.ok; //green
-	else if(activeSats==3) color=config.colorSchema.warning; //yellow
-	else color=config.colorSchema.caution; //red
+	if(activeSats > 3) color = config.colorSchema.ok; //green
+	else if(activeSats == 3) color = config.colorSchema.warning; //yellow
+	else color = config.colorSchema.caution; //red
 	FBrenderBlitText(screen.height+28,250,color,config.colorSchema.background,false,"SAT: %2d/%2d",activeSats,satsInView);
 }
 

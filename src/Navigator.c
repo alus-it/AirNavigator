@@ -64,165 +64,165 @@ void NavFindNextWP(double lat, double lon);
 void updateDtgEteEtaAs(double atd, float timestamp, double remainDist);
 
 static struct NavigatorStruct Navigator = {
-	.status=NAV_STATUS_NOT_INIT,
-	.numWayPoints=0,
-	.previousAltitude=-1000,
-	.routeLog=NULL,
-	.currWP=NULL,
-	.trueCourse=0,
-	.trackErr=0
+	.status = NAV_STATUS_NOT_INIT,
+	.numWayPoints = 0,
+	.previousAltitude = -1000,
+	.routeLog = NULL,
+	.currWP = NULL,
+	.trueCourse = 0,
+	.trackErr = 0
 };
 
 void NavConfigure(void) {
-	int oldStatus=Navigator.status;
-	Navigator.status=NAV_STATUS_NAV_BUSY;
-	Navigator.prevWpAvgSpeed=config.cruiseSpeed;
-	Navigator.prevTotAvgSpeed=config.cruiseSpeed;
-	if(oldStatus==NAV_STATUS_NOT_INIT) Navigator.status=NAV_STATUS_NO_ROUTE_SET;
-	else Navigator.status=oldStatus;
+	int oldStatus = Navigator.status;
+	Navigator.status = NAV_STATUS_NAV_BUSY;
+	Navigator.prevWpAvgSpeed = config.cruiseSpeed;
+	Navigator.prevTotAvgSpeed = config.cruiseSpeed;
+	if(oldStatus == NAV_STATUS_NOT_INIT) Navigator.status = NAV_STATUS_NO_ROUTE_SET;
+	else Navigator.status = oldStatus;
 }
 
 short NavCalculateRoute(void) {
-	if(Navigator.status==NAV_STATUS_NO_ROUTE_SET) Navigator.status=NAV_STATUS_NAV_BUSY;
-	else if(Navigator.status!=NAV_STATUS_NAV_BUSY) return -1;
-	if(Navigator.dept!=NULL) {
-		if(Navigator.numWayPoints>1) {
-				if(Navigator.dept->next==NULL) return -3;
-		} else if(Navigator.numWayPoints!=1) return -4;
+	if(Navigator.status == NAV_STATUS_NO_ROUTE_SET) Navigator.status = NAV_STATUS_NAV_BUSY;
+	else if(Navigator.status != NAV_STATUS_NAV_BUSY) return -1;
+	if(Navigator.dept != NULL) {
+		if(Navigator.numWayPoints > 1) {
+				if(Navigator.dept-> next == NULL) return -3;
+		} else if(Navigator.numWayPoints != 1) return -4;
 	} else return -5;
-	Navigator.totalDistKm=0;
-	Navigator.prevWPsTotDist=0;
-	Navigator.dest=Navigator.currWP;
-	calcFlightPlanEphemerides(Navigator.dest->latitude,Navigator.dest->longitude,false);
-	if(Navigator.numWayPoints>1) {
-		Navigator.currWP=Navigator.dept->next;
+	Navigator.totalDistKm = 0;
+	Navigator.prevWPsTotDist = 0;
+	Navigator.dest = Navigator.currWP;
+	calcFlightPlanEphemerides(Navigator.dest-> latitude,Navigator.dest-> longitude,false);
+	if(Navigator.numWayPoints > 1) {
+		Navigator.currWP = Navigator.dept-> next;
 		do {
-			Navigator.currWP->initialCourse=calcGreatCircleRoute(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->latitude,Navigator.currWP->longitude,&Navigator.currWP->dist);
-			Navigator.currWP->finalCourse=calcGreatCircleFinalCourse(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->latitude,Navigator.currWP->longitude);
-			double remainDistance=Rad2Km(Navigator.currWP->dist);
-			Navigator.totalDistKm+=remainDistance;
-			fprintf(Navigator.routeLog,"* Travel from %s to %s\n",Navigator.currWP->prev->name,Navigator.currWP->name);
-			fprintf(Navigator.routeLog,"Initial course to WP: %07.3f°\n",Rad2Deg(Navigator.currWP->initialCourse));
-			fprintf(Navigator.routeLog,"Final   course to WP: %07.3f°\n",Rad2Deg(Navigator.currWP->finalCourse));
+			Navigator.currWP-> initialCourse = calcGreatCircleRoute(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> latitude,Navigator.currWP-> longitude,&Navigator.currWP-> dist);
+			Navigator.currWP-> finalCourse = calcGreatCircleFinalCourse(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> latitude,Navigator.currWP-> longitude);
+			double remainDistance = Rad2Km(Navigator.currWP-> dist);
+			Navigator.totalDistKm += remainDistance;
+			fprintf(Navigator.routeLog,"* Travel from %s to %s\n",Navigator.currWP-> prev-> name,Navigator.currWP-> name);
+			fprintf(Navigator.routeLog,"Initial course to WP: %07.3f°\n",Rad2Deg(Navigator.currWP-> initialCourse));
+			fprintf(Navigator.routeLog,"Final   course to WP: %07.3f°\n",Rad2Deg(Navigator.currWP-> finalCourse));
 			fprintf(Navigator.routeLog,"Horizontal distance to WP is: %.3f Km\n",remainDistance);
-			if(Navigator.currWP->prev!=Navigator.dept) calcBisector(Navigator.currWP->prev->finalCourse,Navigator.currWP->initialCourse,&Navigator.currWP->prev->bisector1,&Navigator.currWP->prev->bisector2); //calc bisectors for prev WP
-			double timeHours=remainDistance/config.cruiseSpeed; //hours
-			if(Navigator.currWP==Navigator.dept->next) {
-				Navigator.WPreaminDist=remainDistance;
-				Navigator.WPaverageSpeed=config.cruiseSpeed;
-				Navigator.WPremaingTime=timeHours;
+			if(Navigator.currWP-> prev != Navigator.dept) calcBisector(Navigator.currWP-> prev-> finalCourse,Navigator.currWP-> initialCourse,&Navigator.currWP-> prev-> bisector1,&Navigator.currWP-> prev-> bisector2); //calc bisectors for prev WP
+			double timeHours = remainDistance/config.cruiseSpeed; //hours
+			if(Navigator.currWP == Navigator.dept-> next) {
+				Navigator.WPreaminDist = remainDistance;
+				Navigator.WPaverageSpeed = config.cruiseSpeed;
+				Navigator.WPremaingTime = timeHours;
 			}
 			int hours,mins;
 			float secs;
 			convertDecimal2DegMinSec(timeHours,&hours,&mins,&secs);
 			fprintf(Navigator.routeLog,"Flight time to WP: %2d:%02d:%02d\n",hours,mins,(int)secs);
-			fprintf(Navigator.routeLog,"Initial altitude: %.0f m  %.0f Ft\n",Navigator.currWP->prev->altitude,m2Ft(Navigator.currWP->prev->altitude));
-			fprintf(Navigator.routeLog,"Final altitude: %.0f m  %.0f Ft\n",Navigator.currWP->altitude,m2Ft(Navigator.currWP->altitude));
-			double altDiff=Navigator.currWP->altitude-Navigator.currWP->prev->altitude;
-			double slope=altDiff/1000/remainDistance;
+			fprintf(Navigator.routeLog,"Initial altitude: %.0f m  %.0f Ft\n",Navigator.currWP-> prev-> altitude,m2Ft(Navigator.currWP-> prev-> altitude));
+			fprintf(Navigator.routeLog,"Final altitude: %.0f m  %.0f Ft\n",Navigator.currWP-> altitude,m2Ft(Navigator.currWP-> altitude));
+			double altDiff = Navigator.currWP-> altitude-Navigator.currWP-> prev-> altitude;
+			double slope = altDiff/1000/remainDistance;
 			fprintf(Navigator.routeLog,"Slope: %.2f %%\n",slope*100);
-			double climb=altDiff/(timeHours*3600); // m/s
+			double climb = altDiff/(timeHours*3600); // m/s
 			fprintf(Navigator.routeLog,"Estimated climb rate: %.2f m/s  %.0f Ft/min\n\n",climb,ms2FtMin(climb)); //just to have an idea
-			Navigator.currWP=Navigator.currWP->next;
-		} while(Navigator.currWP!=NULL);
+			Navigator.currWP = Navigator.currWP-> next;
+		} while(Navigator.currWP != NULL);
 		fprintf(Navigator.routeLog,"TOTAL distance from departure along all WPs to Navigator.destination is: %.3f Km\n",Navigator.totalDistKm);
-		Navigator.trueCourse=Navigator.dept->next->initialCourse;
-		double totalTimeHours=Navigator.totalDistKm/config.cruiseSpeed;
+		Navigator.trueCourse = Navigator.dept-> next-> initialCourse;
+		double totalTimeHours = Navigator.totalDistKm/config.cruiseSpeed;
 		int hours,mins;
 		float secs;
 		convertDecimal2DegMinSec(totalTimeHours,&hours,&mins,&secs);
 		fprintf(Navigator.routeLog,"TOTAL flight time: %2d:%02d:%02d\n",hours,mins,(int)secs);
 		pthread_mutex_lock(&gps.mutex);
-		Navigator.TotArrivalTime=gps.timestamp;
+		Navigator.TotArrivalTime = gps.timestamp;
 		pthread_mutex_unlock(&gps.mutex);
-		if(Navigator.TotArrivalTime<0) Navigator.TotArrivalTime=getCurrentTime(); //In this case we don't have the time from GPS so we take it from the internal clock
-		Navigator.TotArrivalTime=Navigator.TotArrivalTime/3600+totalTimeHours; //hours, in order to obtain the ETA
-		Navigator.TotRemainDist=Navigator.totalDistKm;
-		Navigator.TotAverageSpeed=config.cruiseSpeed;
-		double fuelNeeded=config.fuelConsumption*totalTimeHours;
+		if(Navigator.TotArrivalTime < 0) Navigator.TotArrivalTime = getCurrentTime(); //In this case we don't have the time from GPS so we take it from the internal clock
+		Navigator.TotArrivalTime = Navigator.TotArrivalTime/3600+totalTimeHours; //hours, in order to obtain the ETA
+		Navigator.TotRemainDist = Navigator.totalDistKm;
+		Navigator.TotAverageSpeed = config.cruiseSpeed;
+		double fuelNeeded = config.fuelConsumption*totalTimeHours;
 		fprintf(Navigator.routeLog,"TOTAL fuel needed: %.2f liters\n\n",fuelNeeded);
-		calcFlightPlanEphemerides(Navigator.dept->latitude,Navigator.dept->longitude,true);
-		Navigator.currWP=Navigator.dept->next;
+		calcFlightPlanEphemerides(Navigator.dept-> latitude,Navigator.dept-> longitude,true);
+		Navigator.currWP = Navigator.dept-> next;
 	} else //Navigator.numWayPoints==1
-		fprintf(Navigator.routeLog,"* Route with only one waypoint: %s\n",Navigator.currWP->name);
-	if(Navigator.routeLog!=NULL) fclose(Navigator.routeLog); //Close the route log file when not needed
-	Navigator.status=NAV_STATUS_TO_START_NAV;
+		fprintf(Navigator.routeLog,"* Route with only one waypoint: %s\n",Navigator.currWP-> name);
+	if(Navigator.routeLog != NULL) fclose(Navigator.routeLog); //Close the route log file when not needed
+	Navigator.status = NAV_STATUS_TO_START_NAV;
 	return 1;
 }
 
 int NavLoadFlightPlan(char* GPXfile) {
-	if(GPXfile==NULL) return -1;
-	if(Navigator.status==NAV_STATUS_NOT_INIT) NavConfigure();
-	if(Navigator.status==NAV_STATUS_NOT_INIT) return -2;
+	if(GPXfile == NULL) return -1;
+	if(Navigator.status == NAV_STATUS_NOT_INIT) NavConfigure();
+	if(Navigator.status == NAV_STATUS_NOT_INIT) return -2;
 	NavClearRoute();
-	Navigator.routeLogPath=strdup(GPXfile);
-	int len=strlen(Navigator.routeLogPath);
-	Navigator.routeLogPath[len-3]='t';
-	Navigator.routeLogPath[len-2]='x';
-	Navigator.routeLogPath[len-1]='t';
-	Navigator.routeLog=fopen(Navigator.routeLogPath,"w"); //Create the route log file: NavCalculateRoute() will write in it
-	if(Navigator.routeLog==NULL) {
+	Navigator.routeLogPath = strdup(GPXfile);
+	int len = strlen(Navigator.routeLogPath);
+	Navigator.routeLogPath[len-3] = 't';
+	Navigator.routeLogPath[len-2] = 'x';
+	Navigator.routeLogPath[len-1] = 't';
+	Navigator.routeLog = fopen(Navigator.routeLogPath,"w"); //Create the route log file: NavCalculateRoute() will write in it
+	if(Navigator.routeLog == NULL) {
 		printLog("ERROR not possible to write the route log file.\n");
-		Navigator.status=NAV_STATUS_NO_ROUTE_SET;
+		Navigator.status = NAV_STATUS_NO_ROUTE_SET;
 		return -3;
 	}
-	node_t* root=roxml_load_doc(GPXfile);
-	if(root==NULL) {
+	node_t* root = roxml_load_doc(GPXfile);
+	if(root == NULL) {
 		printLog("ERROR no such file '%s'\n",GPXfile);
 		return -4;
 	}
-	char* text=NULL;
+	char* text = NULL;
 	//TODO: here we load just the first route may be there are others routes in the GPX file...
-	node_t* route=roxml_get_chld(root,"rte",0);
-	if(route==NULL) {
+	node_t* route = roxml_get_chld(root,"rte",0);
+	if(route == NULL) {
 		printLog("ERROR no route found in GPX file: '%s'\n",GPXfile);
 		roxml_release(RELEASE_ALL);
 		roxml_close(root);
 		return -5;
 	}
 	node_t* wp;
-	int total=roxml_get_chld_nb(route);
-	if(total<1) {
+	int total = roxml_get_chld_nb(route);
+	if(total < 1) {
 		printLog("ERROR no waypoints found in route in GPX file: '%s'\n",GPXfile);
 		roxml_release(RELEASE_ALL);
 		roxml_close(root);
 		return 0;
 	}
-	int wpcounter=0,i;
+	int wpcounter = 0,i;
 	node_t* node;
 	double latX,lonX,altX;
-	for(i=0;i<total;i++) {
-		wp=roxml_get_chld(route,NULL,i);
-		text=roxml_get_name(wp,NULL,0);
-		if(strcmp(text,"rtept")==0) {
+	for(i = 0;i < total;i++) {
+		wp = roxml_get_chld(route,NULL,i);
+		text = roxml_get_name(wp,NULL,0);
+		if(strcmp(text,"rtept") == 0) {
 			wpcounter++;
-			node=roxml_get_attr(wp,"lat",0);
-			if(node!=NULL) {
-				text=roxml_get_content(node,NULL,0,NULL);
-				latX=atof(text);
+			node = roxml_get_attr(wp,"lat",0);
+			if(node != NULL) {
+				text = roxml_get_content(node,NULL,0,NULL);
+				latX = atof(text);
 			} else break; //WP without latitude, skip it
-			node=roxml_get_attr(wp,"lon",0);
-			if(node!=NULL) {
-				text=roxml_get_content(node,NULL,0,NULL);
-				lonX=atof(text);
+			node = roxml_get_attr(wp,"lon",0);
+			if(node != NULL) {
+				text = roxml_get_content(node,NULL,0,NULL);
+				lonX = atof(text);
 			} else break; //WP without longitude, skip it
-			node=roxml_get_chld(wp,"ele",0);
-			if(node!=NULL) {
-				text=roxml_get_content(node,NULL,0,NULL);
-				if(text!=NULL) altX=atof(text);
-				else altX=0;
-			} else altX=0; //WP altitude missing we put it to 0
-			node=roxml_get_chld(wp,"name",0);
-			if(node!=NULL) {
-				text=roxml_get_content(node,NULL,0,NULL);
-				if(text==NULL) asprintf(&text,"Unamed WP %d",wpcounter);
+			node = roxml_get_chld(wp,"ele",0);
+			if(node != NULL) {
+				text = roxml_get_content(node,NULL,0,NULL);
+				if(text != NULL) altX = atof(text);
+				else altX = 0;
+			} else altX = 0; //WP altitude missing we put it to 0
+			node = roxml_get_chld(wp,"name",0);
+			if(node != NULL) {
+				text = roxml_get_content(node,NULL,0,NULL);
+				if(text == NULL) asprintf(&text,"Unamed WP %d",wpcounter);
 			} else asprintf(&text,"Unamed WP %d",wpcounter);
 			NavAddWayPoint(Deg2Rad(latX),Deg2Rad(-lonX),altX,text); //East longitudes are positive according to the GPX standard
 		}
 	}
 	roxml_release(RELEASE_ALL);
 	roxml_close(root);
-	if(NavCalculateRoute()<0) {
+	if(NavCalculateRoute() < 0) {
 		printLog("ERROR: NavCalculateRoute FAILED.\n");
 		NavClearRoute();
 		return -3;
@@ -231,52 +231,52 @@ int NavLoadFlightPlan(char* GPXfile) {
 }
 
 void NavAddWayPoint(double latWP, double lonWP, double altWPmt, char *WPname) {
-	if(Navigator.status!=NAV_STATUS_NO_ROUTE_SET) return;
+	if(Navigator.status != NAV_STATUS_NO_ROUTE_SET) return;
 	wayPoint newWP;
-	newWP=(wayPoint)malloc(sizeof(struct wp));
-	newWP->name=strdup(WPname);
-	newWP->latitude=latWP;
-	newWP->longitude=lonWP;
-	newWP->altitude=altWPmt;
-	newWP->next=NULL;
-	if(Navigator.numWayPoints==0) { //its's the first
-		Navigator.dept=newWP;
-		newWP->prev=NULL;
+	newWP = (wayPoint)malloc(sizeof(struct wp));
+	newWP-> name = strdup(WPname);
+	newWP-> latitude = latWP;
+	newWP-> longitude = lonWP;
+	newWP-> altitude = altWPmt;
+	newWP-> next = NULL;
+	if(Navigator.numWayPoints == 0) { //its's the first
+		Navigator.dept = newWP;
+		newWP-> prev = NULL;
 	} else {
-		Navigator.currWP->next=newWP;
-		newWP->prev=Navigator.currWP; //link to the previous
+		Navigator.currWP-> next = newWP;
+		newWP-> prev = Navigator.currWP; //link to the previous
 	}
-	Navigator.currWP=newWP;
-	newWP->seqNo=Navigator.numWayPoints++;
+	Navigator.currWP = newWP;
+	newWP-> seqNo = Navigator.numWayPoints++;
 }
 
 int NavReverseRoute(void) {
-	if(Navigator.status==NAV_STATUS_NAV_BUSY || Navigator.status==NAV_STATUS_NO_ROUTE_SET || Navigator.numWayPoints<2) return 0;
-	Navigator.status=NAV_STATUS_NAV_BUSY;
-	Navigator.dest=Navigator.dept;
-	Navigator.currWP=Navigator.dept;
+	if(Navigator.status == NAV_STATUS_NAV_BUSY || Navigator.status == NAV_STATUS_NO_ROUTE_SET || Navigator.numWayPoints < 2) return 0;
+	Navigator.status = NAV_STATUS_NAV_BUSY;
+	Navigator.dest = Navigator.dept;
+	Navigator.currWP = Navigator.dept;
 	wayPoint next;
-	int i=Navigator.numWayPoints-1;
-	while(Navigator.currWP->next!=NULL) {
-		Navigator.currWP->seqNo=i--;
-		next=Navigator.currWP->next;
-		Navigator.currWP->next=Navigator.currWP->prev;
-		Navigator.currWP->prev=next;
-		Navigator.currWP=next;
+	int i = Navigator.numWayPoints-1;
+	while(Navigator.currWP-> next != NULL) {
+		Navigator.currWP-> seqNo = i--;
+		next = Navigator.currWP-> next;
+		Navigator.currWP-> next = Navigator.currWP-> prev;
+		Navigator.currWP-> prev = next;
+		Navigator.currWP = next;
 	}
-	Navigator.currWP->seqNo=0;
-	Navigator.currWP->next=Navigator.currWP->prev;
-	Navigator.currWP->prev=NULL;
-	Navigator.dept=Navigator.currWP;
-	Navigator.currWP=Navigator.dest;
-	Navigator.routeLog=fopen(Navigator.routeLogPath,"a+"); //Reopen the route log file to write about the reversed route
-	if(Navigator.routeLog==NULL) {
+	Navigator.currWP-> seqNo = 0;
+	Navigator.currWP-> next = Navigator.currWP-> prev;
+	Navigator.currWP-> prev = NULL;
+	Navigator.dept = Navigator.currWP;
+	Navigator.currWP = Navigator.dest;
+	Navigator.routeLog = fopen(Navigator.routeLogPath,"a+"); //Reopen the route log file to write about the reversed route
+	if(Navigator.routeLog == NULL) {
 		printLog("ERROR not possible to write the route log file.\n");
 		NavClearRoute();
 		return 0;
 	}
 	fprintf(Navigator.routeLog,"\n\n\nREVERSED ROUTE\n\n");
-	if(NavCalculateRoute()<0) {
+	if(NavCalculateRoute() < 0) {
 		printLog("ERROR: NavCalculateRoute FAILED!\n");
 		NavClearRoute();
 		return 0;
@@ -285,119 +285,119 @@ int NavReverseRoute(void) {
 }
 
 void NavClearRoute(void) {
-	Navigator.status=NAV_STATUS_NAV_BUSY;
-	if(Navigator.numWayPoints!=0) {
+	Navigator.status = NAV_STATUS_NAV_BUSY;
+	if(Navigator.numWayPoints != 0) {
 		do {
-			Navigator.currWP=Navigator.dept;
-			free(Navigator.currWP->name);
-			Navigator.currWP->name=NULL;
-			Navigator.dept=Navigator.currWP->next;
+			Navigator.currWP = Navigator.dept;
+			free(Navigator.currWP-> name);
+			Navigator.currWP-> name = NULL;
+			Navigator.dept = Navigator.currWP-> next;
 			free(Navigator.currWP);
-			Navigator.currWP=NULL;
-		} while(Navigator.dept!=NULL);
-		Navigator.numWayPoints=0;
+			Navigator.currWP = NULL;
+		} while(Navigator.dept != NULL);
+		Navigator.numWayPoints = 0;
 	}
-	Navigator.trueCourse=0;
-	Navigator.trackErr=0;
-	Navigator.remainDist=-1;
-	Navigator.atd=-1;
-	Navigator.WPreaminDist=-1;
-	Navigator.TotRemainDist=-1;
+	Navigator.trueCourse = 0;
+	Navigator.trackErr = 0;
+	Navigator.remainDist = -1;
+	Navigator.atd = -1;
+	Navigator.WPreaminDist = -1;
+	Navigator.TotRemainDist = -1;
 	free(Navigator.routeLogPath);
-	Navigator.routeLogPath=NULL;
-	Navigator.status=NAV_STATUS_NO_ROUTE_SET;
+	Navigator.routeLogPath = NULL;
+	Navigator.status = NAV_STATUS_NO_ROUTE_SET;
 }
 
 void NavClose(void) {
 	NavClearRoute();
-	Navigator.status=NAV_STATUS_NOT_INIT;
+	Navigator.status = NAV_STATUS_NOT_INIT;
 }
 
 void NavFindNextWP(double lat, double lon) {
-	if(Navigator.status!=NAV_STATUS_TO_START_NAV && Navigator.status!=NAV_STATUS_WAIT_FIX) return;
-	if(Navigator.numWayPoints==1) {
-		Navigator.currWP=Navigator.dest;
-		Navigator.status=NAV_STATUS_NAV_TO_SINGLE_WP;
+	if(Navigator.status != NAV_STATUS_TO_START_NAV && Navigator.status != NAV_STATUS_WAIT_FIX) return;
+	if(Navigator.numWayPoints == 1) {
+		Navigator.currWP = Navigator.dest;
+		Navigator.status = NAV_STATUS_NAV_TO_SINGLE_WP;
 		return;
 	}
-	wayPoint i, nearest=Navigator.dept;
-	double shortestDist=calcAngularDist(lat,lon,Navigator.dept->latitude,Navigator.dept->longitude);
-	for(i=Navigator.dept->next;i!=NULL;i=i->next) { //searching the nearest
-		double distance=calcAngularDist(lat,lon,i->latitude,i->longitude);
-		if(distance<=shortestDist) {
-			shortestDist=distance;
-			nearest=i;
+	wayPoint i, nearest = Navigator.dept;
+	double shortestDist = calcAngularDist(lat,lon,Navigator.dept-> latitude,Navigator.dept-> longitude);
+	for(i = Navigator.dept-> next;i != NULL;i = i-> next) { //searching the nearest
+		double distance = calcAngularDist(lat,lon,i-> latitude,i-> longitude);
+		if(distance <= shortestDist) {
+			shortestDist = distance;
+			nearest = i;
 		}
 	}
-	printLog("\nNearest waypoint is: %s No: %d at %f Km\n",nearest->name,nearest->seqNo,Rad2Km(shortestDist));
-	if(nearest==Navigator.dest) {
-		if(Navigator.dept->latitude==Navigator.dest->latitude && Navigator.dept->longitude==Navigator.dest->longitude) { //Navigator.dept and Navigator.dest are the same place
-			if(calcAngularDist(lat,lon,Navigator.dept->latitude,Navigator.dept->longitude)<m2Rad(config.deptDistTolerance)) Navigator.currWP=Navigator.dept->next;
-			else Navigator.currWP=Navigator.dest;
-		} else Navigator.currWP=Navigator.dest;
+	printLog("\nNearest waypoint is: %s No: %d at %f Km\n",nearest-> name,nearest-> seqNo,Rad2Km(shortestDist));
+	if(nearest == Navigator.dest) {
+		if(Navigator.dept-> latitude == Navigator.dest-> latitude && Navigator.dept-> longitude == Navigator.dest-> longitude) { //Navigator.dept and Navigator.dest are the same place
+			if(calcAngularDist(lat,lon,Navigator.dept-> latitude,Navigator.dept-> longitude) < m2Rad(config.deptDistTolerance)) Navigator.currWP = Navigator.dept-> next;
+			else Navigator.currWP = Navigator.dest;
+		} else Navigator.currWP = Navigator.dest;
 	} else { //The nearest WP isn't the Navigator.destination
-		if(calcAngularDist(lat,lon,nearest->next->latitude,nearest->next->longitude)<=nearest->next->dist) Navigator.currWP=nearest->next;
-		else Navigator.currWP=nearest;
+		if(calcAngularDist(lat,lon,nearest-> next-> latitude,nearest-> next-> longitude) <= nearest-> next-> dist) Navigator.currWP = nearest-> next;
+		else Navigator.currWP = nearest;
 	}
-	if(Navigator.currWP==Navigator.dept) {
-		if(calcAngularDist(lat,lon,Navigator.dept->latitude,Navigator.dept->longitude)<m2Rad(config.deptDistTolerance)) { //we are near the dpt
-			Navigator.currWP=Navigator.dept->next;
-			Navigator.status=NAV_STATUS_NAV_TO_WPT;
-		} else Navigator.status=NAV_STATUS_NAV_TO_DPT; //we have still to go to the departure
+	if(Navigator.currWP == Navigator.dept) {
+		if(calcAngularDist(lat,lon,Navigator.dept-> latitude,Navigator.dept-> longitude) < m2Rad(config.deptDistTolerance)) { //we are near the dpt
+			Navigator.currWP = Navigator.dept-> next;
+			Navigator.status = NAV_STATUS_NAV_TO_WPT;
+		} else Navigator.status = NAV_STATUS_NAV_TO_DPT; //we have still to go to the departure
 	} else { //we are not traveling to the departure
-		if(Navigator.currWP->seqNo>1) { //  //Navigator.currWP->prev!=Navigator.dept  if we aren't traveling direcly from the departure
-			Navigator.prevWPsTotDist=0;
-			for(i=Navigator.dept->next;i!=Navigator.currWP;i=i->next) Navigator.prevWPsTotDist+=i->dist;
-			Navigator.prevWPsTotDist=Rad2Km(Navigator.prevWPsTotDist);
-			Navigator.currWP->prev->arrTimestamp=Navigator.dept->arrTimestamp+(Navigator.prevWPsTotDist/config.cruiseSpeed)*3600; //ETA to the previous WP, adding the time to reach the previous WP
+		if(Navigator.currWP-> seqNo > 1) { //  //Navigator.currWP->prev!=Navigator.dept  if we aren't traveling direcly from the departure
+			Navigator.prevWPsTotDist = 0;
+			for(i = Navigator.dept-> next;i != Navigator.currWP;i = i-> next) Navigator.prevWPsTotDist += i-> dist;
+			Navigator.prevWPsTotDist = Rad2Km(Navigator.prevWPsTotDist);
+			Navigator.currWP-> prev-> arrTimestamp = Navigator.dept-> arrTimestamp+(Navigator.prevWPsTotDist/config.cruiseSpeed)*3600; //ETA to the previous WP, adding the time to reach the previous WP
 		}
-		Navigator.status=NAV_STATUS_NAV_TO_WPT;
+		Navigator.status = NAV_STATUS_NAV_TO_WPT;
 	}
-	if(Navigator.currWP==Navigator.dest) Navigator.status=NAV_STATUS_NAV_TO_DST;
-	printLog("Next waypoint is: %s\n\n\n",Navigator.currWP->name);
+	if(Navigator.currWP == Navigator.dest) Navigator.status = NAV_STATUS_NAV_TO_DST;
+	printLog("Next waypoint is: %s\n\n\n",Navigator.currWP-> name);
 }
 
 void NavStartNavigation() {
-	if(Navigator.status!=NAV_STATUS_TO_START_NAV) return;
+	if(Navigator.status != NAV_STATUS_TO_START_NAV) return;
 	pthread_mutex_lock(&gps.mutex);
-	float timestamp=gps.timestamp; //timestamp is the real time when we start the travel try to get it from GPS
-	if(timestamp==-1) timestamp=getCurrentTime(); //if not valid get it from internal clock
-	if(timestamp<0) {
+	float timestamp = gps.timestamp; //timestamp is the real time when we start the travel try to get it from GPS
+	if(timestamp == -1) timestamp = getCurrentTime(); //if not valid get it from internal clock
+	if(timestamp < 0) {
 		pthread_mutex_unlock(&gps.mutex);
 		return;
 	}
-	if(gps.fixMode>MODE_NO_FIX && gps.lat!=100) { //if have fix give immediately the position to the nav. The lat!=100 is just to avoid the case of having fix but still not a position stored
+	if(gps.fixMode > MODE_NO_FIX && gps.lat != 100) { //if have fix give immediately the position to the nav. The lat!=100 is just to avoid the case of having fix but still not a position stored
 		NavFindNextWP(gps.lat,gps.lon);
-		if(Navigator.status==NAV_STATUS_NAV_TO_WPT || Navigator.status==NAV_STATUS_NAV_TO_DST || Navigator.status==NAV_STATUS_NAV_TO_SINGLE_WP) Navigator.dept->arrTimestamp=timestamp; //record the starting time for whole route
+		if(Navigator.status == NAV_STATUS_NAV_TO_WPT || Navigator.status == NAV_STATUS_NAV_TO_DST || Navigator.status == NAV_STATUS_NAV_TO_SINGLE_WP) Navigator.dept-> arrTimestamp = timestamp; //record the starting time for whole route
 		NavUpdatePosition(gps.lat,gps.lon,gps.realAltMt,gps.speedKmh,timestamp);
 	} else {
-		if(Navigator.numWayPoints>1) Navigator.currWP=Navigator.dept->next;
-		else Navigator.currWP=Navigator.dest;
-		Navigator.status=NAV_STATUS_WAIT_FIX;
+		if(Navigator.numWayPoints > 1) Navigator.currWP = Navigator.dept-> next;
+		else Navigator.currWP = Navigator.dest;
+		Navigator.status = NAV_STATUS_WAIT_FIX;
 	}
 	pthread_mutex_unlock(&gps.mutex);
 }
 
 void updateDtgEteEtaAs(double atd, float timestamp, double remainDist) {
-	if(timestamp>Navigator.currWP->prev->arrTimestamp) { //to avoid infinite, null or negative speed and time
-		Navigator.WPreaminDist=Rad2Km(remainDist); //Km
-		if(atd>=0) {
-			Navigator.WPaverageSpeed=ms2Kmh(Rad2m(atd)/(timestamp-Navigator.currWP->prev->arrTimestamp));
-			Navigator.prevWpAvgSpeed=Navigator.WPaverageSpeed;
-		} else Navigator.WPaverageSpeed=Navigator.prevWpAvgSpeed; //with negative ATDs we estimate using previous average speed
-		Navigator.WPremaingTime=Navigator.WPreaminDist/Navigator.WPaverageSpeed; //ETE (remaining time) in hours
-		if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavRemainingDistWP(Navigator.WPreaminDist,Navigator.WPaverageSpeed,Navigator.WPremaingTime);
+	if(timestamp > Navigator.currWP-> prev-> arrTimestamp) { //to avoid infinite, null or negative speed and time
+		Navigator.WPreaminDist = Rad2Km(remainDist); //Km
+		if(atd >= 0) {
+			Navigator.WPaverageSpeed = ms2Kmh(Rad2m(atd)/(timestamp-Navigator.currWP-> prev-> arrTimestamp));
+			Navigator.prevWpAvgSpeed = Navigator.WPaverageSpeed;
+		} else Navigator.WPaverageSpeed = Navigator.prevWpAvgSpeed; //with negative ATDs we estimate using previous average speed
+		Navigator.WPremaingTime = Navigator.WPreaminDist/Navigator.WPaverageSpeed; //ETE (remaining time) in hours
+		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavRemainingDistWP(Navigator.WPreaminDist,Navigator.WPaverageSpeed,Navigator.WPremaingTime);
 	}
-	if(timestamp>Navigator.dept->arrTimestamp) {
-		double totCoveredDistKm=Navigator.prevWPsTotDist+Rad2Km(atd);
-		if(atd>=0) {
-			Navigator.TotAverageSpeed=ms2Kmh((totCoveredDistKm*1000)/(timestamp-Navigator.dept->arrTimestamp)); //Km/h
-			Navigator.prevTotAvgSpeed=Navigator.TotAverageSpeed;
-		} else Navigator.TotAverageSpeed=Navigator.prevTotAvgSpeed;
-		Navigator.TotRemainDist=Navigator.totalDistKm-totCoveredDistKm; //Km
-		Navigator.TotArrivalTime=Navigator.TotRemainDist/Navigator.TotAverageSpeed; //hours
-		Navigator.TotArrivalTime+=timestamp/3600; //hours, in order to obtain the ETA
-		if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavRemainingDistDST(Navigator.TotRemainDist,Navigator.TotAverageSpeed,Navigator.TotArrivalTime);
+	if(timestamp > Navigator.dept-> arrTimestamp) {
+		double totCoveredDistKm = Navigator.prevWPsTotDist+Rad2Km(atd);
+		if(atd >= 0) {
+			Navigator.TotAverageSpeed = ms2Kmh((totCoveredDistKm*1000)/(timestamp-Navigator.dept-> arrTimestamp)); //Km/h
+			Navigator.prevTotAvgSpeed = Navigator.TotAverageSpeed;
+		} else Navigator.TotAverageSpeed = Navigator.prevTotAvgSpeed;
+		Navigator.TotRemainDist = Navigator.totalDistKm-totCoveredDistKm; //Km
+		Navigator.TotArrivalTime = Navigator.TotRemainDist/Navigator.TotAverageSpeed; //hours
+		Navigator.TotArrivalTime += timestamp/3600; //hours, in order to obtain the ETA
+		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavRemainingDistDST(Navigator.TotRemainDist,Navigator.TotAverageSpeed,Navigator.TotArrivalTime);
 	}
 }
 
@@ -409,103 +409,103 @@ void NavUpdatePosition(double lat, double lon, double altMt, double speedKmh, fl
 		case NAV_STATUS_NAV_BUSY: //Do nothing ...
 			break;
 		case NAV_STATUS_TO_START_NAV:
-			if(Navigator.previousAltitude==-1000) Navigator.previousAltitude=altMt;
-			else if(altMt-Navigator.previousAltitude>config.takeOffdiffAlt && speedKmh>config.stallSpeed) { //in this case start the navigation
+			if(Navigator.previousAltitude == -1000) Navigator.previousAltitude = altMt;
+			else if(altMt-Navigator.previousAltitude > config.takeOffdiffAlt && speedKmh > config.stallSpeed) { //in this case start the navigation
 				NavFindNextWP(lat,lon);
-				if(Navigator.status==NAV_STATUS_NAV_TO_WPT || Navigator.status==NAV_STATUS_NAV_TO_DST || Navigator.status==NAV_STATUS_NAV_TO_SINGLE_WP) Navigator.dept->arrTimestamp=timestamp; //record the starting time for whole route
+				if(Navigator.status == NAV_STATUS_NAV_TO_WPT || Navigator.status == NAV_STATUS_NAV_TO_DST || Navigator.status == NAV_STATUS_NAV_TO_SINGLE_WP) Navigator.dept-> arrTimestamp = timestamp; //record the starting time for whole route
 				NavUpdatePosition(lat,lon,altMt,speedKmh,timestamp); //recursive call
-				if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,Navigator.currWP->name);
+				if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,Navigator.currWP-> name);
 				break;
 			}
-			if(Navigator.numWayPoints>1) Navigator.bearing=calcGreatCircleRoute(lat,lon,Navigator.dept->next->latitude,Navigator.dept->next->longitude,&Navigator.remainDist); //calc just course and distance
-			else Navigator.bearing=calcGreatCircleRoute(lat,lon,Navigator.dest->latitude,Navigator.dest->longitude,&Navigator.remainDist); //numWayPoint==1
-			if(getMainStatus()==MAIN_DISPLAY_HSI) {
+			if(Navigator.numWayPoints > 1) Navigator.bearing = calcGreatCircleRoute(lat,lon,Navigator.dept-> next-> latitude,Navigator.dept-> next-> longitude,&Navigator.remainDist); //calc just course and distance
+			else Navigator.bearing = calcGreatCircleRoute(lat,lon,Navigator.dest-> latitude,Navigator.dest-> longitude,&Navigator.remainDist); //numWayPoint==1
+			if(getMainStatus() == MAIN_DISPLAY_HSI) {
 				PrintNavDTG(Navigator.remainDist);
 				HSIupdateCDI(Rad2Deg(Navigator.bearing),0,false,0);
 			}
 			break;
 		case NAV_STATUS_NAV_TO_DPT: //we are still going to the departure point
-			Navigator.bearing=calcGreatCircleRoute(lat,lon,Navigator.dept->latitude,Navigator.dept->longitude,&Navigator.remainDist); //calc just course and distance
-			if(getMainStatus()==MAIN_DISPLAY_HSI) {
+			Navigator.bearing = calcGreatCircleRoute(lat,lon,Navigator.dept-> latitude,Navigator.dept-> longitude,&Navigator.remainDist); //calc just course and distance
+			if(getMainStatus() == MAIN_DISPLAY_HSI) {
 				PrintNavDTG(Navigator.remainDist);
 				HSIupdateCDI(Rad2Deg(Navigator.bearing),0,false,0);
 			}
-			if(Navigator.remainDist<m2Rad(config.deptDistTolerance)) {
-				Navigator.currWP=Navigator.dept->next;
-				Navigator.dept->arrTimestamp=timestamp; //here we record the starting time for whole route
-				if(Navigator.currWP!=Navigator.dest) Navigator.status=NAV_STATUS_NAV_TO_WPT;
-				else Navigator.status=NAV_STATUS_NAV_TO_DST; //Next WP is already the final Navigator.destination
-				if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,Navigator.currWP->name);
+			if(Navigator.remainDist < m2Rad(config.deptDistTolerance)) {
+				Navigator.currWP = Navigator.dept-> next;
+				Navigator.dept-> arrTimestamp = timestamp; //here we record the starting time for whole route
+				if(Navigator.currWP != Navigator.dest) Navigator.status = NAV_STATUS_NAV_TO_WPT;
+				else Navigator.status = NAV_STATUS_NAV_TO_DST; //Next WP is already the final Navigator.destination
+				if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,Navigator.currWP-> name);
 				NavUpdatePosition(lat,lon,altMt,speedKmh,timestamp); //recursive call
 			}
 			break;
 		case NAV_STATUS_NAV_TO_WPT: {
-			Navigator.trackErr=Rad2m(calcGCCrossTrackError(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->longitude,lat,lon,Navigator.currWP->initialCourse,&Navigator.atd));
-			if(Navigator.atd>=0) Navigator.remainDist=Navigator.currWP->dist-Navigator.atd;
-			else Navigator.remainDist=Navigator.currWP->dist+fabs(Navigator.atd); //negative ATD: we are still before the prev WP
+			Navigator.trackErr = Rad2m(calcGCCrossTrackError(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> longitude,lat,lon,Navigator.currWP-> initialCourse,&Navigator.atd));
+			if(Navigator.atd >= 0) Navigator.remainDist = Navigator.currWP-> dist-Navigator.atd;
+			else Navigator.remainDist = Navigator.currWP-> dist+fabs(Navigator.atd); //negative ATD: we are still before the prev WP
 			//TODO: Need to check here, the bearing can be taken from here...
-			Navigator.bearing=calcGreatCircleCourse(lat,lon,Navigator.currWP->latitude,Navigator.currWP->longitude); //Find the direct direction to curr WP (needed to check if we passed the bisector)
-			if(Navigator.atd>=0 && (Navigator.atd>=Navigator.currWP->dist || bisectorOverpassed(Navigator.currWP->finalCourse,Navigator.bearing,Navigator.currWP->bisector1,Navigator.currWP->bisector2))) { //consider this WP as reached
-				Navigator.currWP->arrTimestamp=timestamp;
-				Navigator.prevWPsTotDist+=Rad2Km(Navigator.currWP->dist);
-				Navigator.currWP=Navigator.currWP->next;
-				if(Navigator.currWP==Navigator.dest) Navigator.status=NAV_STATUS_NAV_TO_DST; //Next WP is the final Navigator.destination
-				if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,Navigator.currWP->name);
+			Navigator.bearing = calcGreatCircleCourse(lat,lon,Navigator.currWP-> latitude,Navigator.currWP-> longitude); //Find the direct direction to curr WP (needed to check if we passed the bisector)
+			if(Navigator.atd >= 0 && (Navigator.atd >= Navigator.currWP-> dist || bisectorOverpassed(Navigator.currWP-> finalCourse,Navigator.bearing,Navigator.currWP-> bisector1,Navigator.currWP-> bisector2))) { //consider this WP as reached
+				Navigator.currWP-> arrTimestamp = timestamp;
+				Navigator.prevWPsTotDist += Rad2Km(Navigator.currWP-> dist);
+				Navigator.currWP = Navigator.currWP-> next;
+				if(Navigator.currWP == Navigator.dest) Navigator.status = NAV_STATUS_NAV_TO_DST; //Next WP is the final Navigator.destination
+				if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,Navigator.currWP-> name);
 				NavUpdatePosition(lat,lon,altMt,speedKmh,timestamp); //Recursive call on the new WayPoint
 				return;
 			} //else the WP or bisector is still not reached...
-			if(fabs(Navigator.trackErr)>config.trackErrorTolerance) { //if we have bigger error
+			if(fabs(Navigator.trackErr) > config.trackErrorTolerance) { //if we have bigger error
 				double latI,lonI; //the perpendicular point on the route
-				calcIntermediatePoint(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->latitude,Navigator.currWP->longitude,Navigator.atd,Navigator.currWP->dist,&latI,&lonI);
-				Navigator.trueCourse=calcGreatCircleCourse(latI,lonI,Navigator.currWP->latitude,Navigator.currWP->longitude);
-			} else Navigator.trueCourse=Navigator.bearing; //with small error the bearing is fine enough
-			if(getMainStatus()==MAIN_DISPLAY_HSI) {
+				calcIntermediatePoint(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> latitude,Navigator.currWP-> longitude,Navigator.atd,Navigator.currWP-> dist,&latI,&lonI);
+				Navigator.trueCourse = calcGreatCircleCourse(latI,lonI,Navigator.currWP-> latitude,Navigator.currWP-> longitude);
+			} else Navigator.trueCourse = Navigator.bearing; //with small error the bearing is fine enough
+			if(getMainStatus() == MAIN_DISPLAY_HSI) {
 				HSIupdateCDI(Rad2Deg(Navigator.trueCourse),Navigator.trackErr,true,Rad2Deg(Navigator.bearing));
 				PrintNavTrackATD(Navigator.atd);
-				if(Navigator.atd>=0) HSIupdateVSI(m2Ft((Navigator.currWP->altitude-Navigator.currWP->prev->altitude)/Navigator.currWP->dist*Navigator.atd+Navigator.currWP->prev->altitude));
+				if(Navigator.atd >= 0) HSIupdateVSI(m2Ft((Navigator.currWP-> altitude-Navigator.currWP-> prev-> altitude)/Navigator.currWP-> dist*Navigator.atd+Navigator.currWP-> prev-> altitude));
 			}
 			updateDtgEteEtaAs(Navigator.atd,timestamp,Navigator.remainDist);
 		} break;
 		case NAV_STATUS_NAV_TO_DST: {
 			double atd, trackErr;
-			trackErr=Rad2m(calcGCCrossTrackError(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->longitude,lat,lon,Navigator.currWP->initialCourse,&atd));
-			if(atd>=0) Navigator.remainDist=Navigator.currWP->dist-atd;
-			else Navigator.remainDist=Navigator.currWP->dist+fabs(atd); //negative ATD: we are still before the prev WP
-			if(atd>=Navigator.currWP->dist) { //consider Navigator.destination as reached (90 degrees bisector)
-				Navigator.currWP->arrTimestamp=timestamp;
-				Navigator.status=NAV_STATUS_END_NAV;
-				if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,"Nowhere");
+			trackErr = Rad2m(calcGCCrossTrackError(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> longitude,lat,lon,Navigator.currWP-> initialCourse,&atd));
+			if(atd >= 0) Navigator.remainDist = Navigator.currWP-> dist-atd;
+			else Navigator.remainDist = Navigator.currWP-> dist+fabs(atd); //negative ATD: we are still before the prev WP
+			if(atd >= Navigator.currWP-> dist) { //consider Navigator.destination as reached (90 degrees bisector)
+				Navigator.currWP-> arrTimestamp = timestamp;
+				Navigator.status = NAV_STATUS_END_NAV;
+				if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavStatus(Navigator.status,"Nowhere");
 				NavUpdatePosition(lat,lon,altMt,speedKmh,timestamp); //Recursive call on the new WayPoint
 				return;
 			} //else the Navigator.destination is still not reached...
-			Navigator.bearing=calcGreatCircleCourse(lat,lon,Navigator.currWP->latitude,Navigator.currWP->longitude); //just find the direct direction to the Navigator.destination
-			if(fabs(trackErr)<config.trackErrorTolerance) Navigator.trueCourse=Navigator.bearing; //with really small error
+			Navigator.bearing = calcGreatCircleCourse(lat,lon,Navigator.currWP-> latitude,Navigator.currWP-> longitude); //just find the direct direction to the Navigator.destination
+			if(fabs(trackErr) < config.trackErrorTolerance) Navigator.trueCourse = Navigator.bearing; //with really small error
 			else { //otherwise we have bigger error and so we calculate it better...
 				double latI,lonI; //the perpendicular point on the route
-				calcIntermediatePoint(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->latitude,Navigator.currWP->longitude,atd,Navigator.currWP->dist,&latI,&lonI);
-				Navigator.trueCourse=calcGreatCircleCourse(latI,lonI,Navigator.currWP->latitude,Navigator.currWP->longitude);
+				calcIntermediatePoint(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> latitude,Navigator.currWP-> longitude,atd,Navigator.currWP-> dist,&latI,&lonI);
+				Navigator.trueCourse = calcGreatCircleCourse(latI,lonI,Navigator.currWP-> latitude,Navigator.currWP-> longitude);
 			}
-			if(getMainStatus()==MAIN_DISPLAY_HSI) {
+			if(getMainStatus() == MAIN_DISPLAY_HSI) {
 				PrintNavTrackATD(atd);
 				HSIupdateCDI(Rad2Deg(Navigator.trueCourse),trackErr,true,Rad2Deg(Navigator.bearing));
-				if(atd>=0) HSIupdateVSI(m2Ft((Navigator.currWP->altitude-Navigator.currWP->prev->altitude)/Navigator.currWP->dist*atd+Navigator.currWP->prev->altitude));
+				if(atd >= 0) HSIupdateVSI(m2Ft((Navigator.currWP-> altitude-Navigator.currWP-> prev-> altitude)/Navigator.currWP-> dist*atd+Navigator.currWP-> prev-> altitude));
 			}
 			updateDtgEteEtaAs(atd,timestamp,Navigator.remainDist);
 		} break;
 		case NAV_STATUS_NAV_TO_SINGLE_WP: {
-			Navigator.bearing=calcGreatCircleRoute(lat,lon,Navigator.dest->latitude,Navigator.dest->longitude,&Navigator.remainDist); //calc just course and distance
-			if(getMainStatus()==MAIN_DISPLAY_HSI) HSIupdateCDI(Rad2Deg(Navigator.bearing),0,false,0);
-			Navigator.WPreaminDist=Rad2Km(Navigator.remainDist); //Km
-			Navigator.WPremaingTime=Navigator.WPreaminDist/speedKmh; //ETE (remaining time) in hours
-			if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavRemainingDistWP(Navigator.WPreaminDist,-1,Navigator.WPremaingTime);
-			else Navigator.WPaverageSpeed=-1;
-			Navigator.TotArrivalTime=Navigator.WPremaingTime+timestamp/3600; //hours, in order to obtain the ETA
-			if(getMainStatus()==MAIN_DISPLAY_HSI) PrintNavRemainingDistDST(Navigator.remainDist,-1,Navigator.TotArrivalTime);
-			else Navigator.TotAverageSpeed=-1;
+			Navigator.bearing = calcGreatCircleRoute(lat,lon,Navigator.dest-> latitude,Navigator.dest-> longitude,&Navigator.remainDist); //calc just course and distance
+			if(getMainStatus() == MAIN_DISPLAY_HSI) HSIupdateCDI(Rad2Deg(Navigator.bearing),0,false,0);
+			Navigator.WPreaminDist = Rad2Km(Navigator.remainDist); //Km
+			Navigator.WPremaingTime = Navigator.WPreaminDist/speedKmh; //ETE (remaining time) in hours
+			if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavRemainingDistWP(Navigator.WPreaminDist,-1,Navigator.WPremaingTime);
+			else Navigator.WPaverageSpeed = -1;
+			Navigator.TotArrivalTime = Navigator.WPremaingTime+timestamp/3600; //hours, in order to obtain the ETA
+			if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavRemainingDistDST(Navigator.remainDist,-1,Navigator.TotArrivalTime);
+			else Navigator.TotAverageSpeed = -1;
 		} break;
 		case NAV_STATUS_END_NAV: //We have reached or passed the Navigator.destination
-			Navigator.bearing=calcGreatCircleRoute(lat,lon,Navigator.dest->latitude,Navigator.dest->longitude,&Navigator.remainDist); //calc just course and distance
-			if(getMainStatus()==MAIN_DISPLAY_HSI) {
+			Navigator.bearing = calcGreatCircleRoute(lat,lon,Navigator.dest-> latitude,Navigator.dest-> longitude,&Navigator.remainDist); //calc just course and distance
+			if(getMainStatus() == MAIN_DISPLAY_HSI) {
 				PrintNavDTG(Navigator.remainDist);
 				HSIupdateCDI(Rad2Deg(Navigator.bearing),0,false,0);
 			}
@@ -520,19 +520,19 @@ void NavUpdatePosition(double lat, double lon, double altMt, double speedKmh, fl
 }
 
 void NavRedrawNavInfo(void) { //this is to redraw HSI screen when returning from main menu
-	if(getMainStatus()!=MAIN_DISPLAY_HSI) return;
+	if(getMainStatus() != MAIN_DISPLAY_HSI) return;
 	int latMin,lonMin;
 	double latSec,lonSec;
 	pthread_mutex_lock(&gps.mutex);
 	HSIfirstTimeDraw(gps.trueTrack,Rad2Deg(Navigator.trueCourse),Navigator.trackErr,
-			Navigator.status<=NAV_STATUS_NAV_BUSY, //This is when we have only a heading to show and no route planned
-			Navigator.status>=NAV_STATUS_NAV_TO_WPT && Navigator.status<=NAV_STATUS_NAV_TO_DST,
+			Navigator.status <= NAV_STATUS_NAV_BUSY, //This is when we have only a heading to show and no route planned
+			Navigator.status >= NAV_STATUS_NAV_TO_WPT && Navigator.status <= NAV_STATUS_NAV_TO_DST,
 			Rad2Deg(Navigator.bearing));
-	if(gps.altFt!=-100 && gps.altMt!=-100) {
+	if(gps.altFt != -100 && gps.altMt != -100) {
 		HSIdrawVSIscale(gps.altFt);
 		PrintAltitude(gps.altMt,gps.altFt);
 	}
-	if(gps.latMinDecimal!=-70) {
+	if(gps.latMinDecimal != -70) {
 		convertDecimal2DegMin(gps.latMinDecimal,&latMin,&latSec);
 		convertDecimal2DegMin(gps.lonMinDecimal,&lonMin,&lonSec);
 		PrintPosition(gps.latDeg,latMin,latSec,gps.isLatN,gps.lonDeg,lonMin,lonSec,gps.isLonE);
@@ -553,26 +553,26 @@ void NavRedrawNavInfo(void) { //this is to redraw HSI screen when returning from
 		case NAV_STATUS_TO_START_NAV:
 		case NAV_STATUS_WAIT_FIX:
 		case NAV_STATUS_NAV_TO_DPT:
-			PrintNavStatus(Navigator.status,Navigator.currWP->name);
+			PrintNavStatus(Navigator.status,Navigator.currWP-> name);
 			PrintNavRemainingDistWP(Navigator.WPreaminDist,Navigator.WPaverageSpeed,Navigator.WPremaingTime);
 			PrintNavRemainingDistDST(Navigator.TotRemainDist,Navigator.TotAverageSpeed,Navigator.TotArrivalTime);
-			if(Navigator.remainDist!=-1) PrintNavDTG(Navigator.remainDist);
+			if(Navigator.remainDist != -1) PrintNavDTG(Navigator.remainDist);
 			break;
 		case NAV_STATUS_NAV_TO_WPT:
 		case NAV_STATUS_NAV_TO_DST:
-			PrintNavStatus(Navigator.status,Navigator.currWP->name);
+			PrintNavStatus(Navigator.status,Navigator.currWP-> name);
 			PrintNavRemainingDistWP(Navigator.WPreaminDist,Navigator.WPaverageSpeed,Navigator.WPremaingTime);
 			PrintNavRemainingDistDST(Navigator.TotRemainDist,Navigator.TotAverageSpeed,Navigator.TotArrivalTime);
-			if(Navigator.atd!=-1) PrintNavTrackATD(Navigator.atd);
+			if(Navigator.atd != -1) PrintNavTrackATD(Navigator.atd);
 			break;
 		case NAV_STATUS_NAV_TO_SINGLE_WP:
-			PrintNavStatus(Navigator.status,Navigator.currWP->name);
+			PrintNavStatus(Navigator.status,Navigator.currWP-> name);
 			PrintNavRemainingDistWP(Navigator.WPreaminDist,Navigator.WPaverageSpeed,Navigator.WPremaingTime);
 			PrintNavRemainingDistDST(Navigator.TotRemainDist,Navigator.TotAverageSpeed,Navigator.TotArrivalTime);
 			break;
 		case NAV_STATUS_END_NAV:
 			PrintNavStatus(Navigator.status,"Nowhere");
-			if(Navigator.remainDist!=-1) PrintNavDTG(Navigator.remainDist);
+			if(Navigator.remainDist != -1) PrintNavDTG(Navigator.remainDist);
 			break;
 		default: //unknown state, we should be never here
 			break;
@@ -581,7 +581,7 @@ void NavRedrawNavInfo(void) { //this is to redraw HSI screen when returning from
 
 void NavRedrawEphemeridalInfo(void) { //this is to redraw HSI screen when returning from main menu
 	//TODO: draw sunset screen ....
-	if(getMainStatus()!=MAIN_DISPLAY_SUNRISE_SUNSET) return;
+	if(getMainStatus() != MAIN_DISPLAY_SUNRISE_SUNSET) return;
 
 	//pthread_mutex_lock(&gps.mutex);
 	// get the data
@@ -611,28 +611,28 @@ void NavRedrawEphemeridalInfo(void) { //this is to redraw HSI screen when return
 }
 
 void NavSkipCurrentWayPoint(void) {
-	if(Navigator.status==NAV_STATUS_NAV_TO_WPT || Navigator.status==NAV_STATUS_NAV_TO_DST) {
-		Navigator.status=NAV_STATUS_NAV_BUSY;
-		if(Navigator.currWP==Navigator.dest) {
-			Navigator.status=NAV_STATUS_END_NAV;
+	if(Navigator.status == NAV_STATUS_NAV_TO_WPT || Navigator.status == NAV_STATUS_NAV_TO_DST) {
+		Navigator.status = NAV_STATUS_NAV_BUSY;
+		if(Navigator.currWP == Navigator.dest) {
+			Navigator.status = NAV_STATUS_END_NAV;
 			return;
 		}
 		pthread_mutex_lock(&gps.mutex);
-		double lat=gps.lat;
-		double lon=gps.lon;
-		float timestamp=gps.timestamp;
+		double lat = gps.lat;
+		double lon = gps.lon;
+		float timestamp = gps.timestamp;
 		pthread_mutex_unlock(&gps.mutex);
-		Navigator.currWP->arrTimestamp=timestamp; //we put the arrival timestamp when we skip it
+		Navigator.currWP-> arrTimestamp = timestamp; //we put the arrival timestamp when we skip it
 		double atd;
-		calcGCCrossTrackError(Navigator.currWP->prev->latitude,Navigator.currWP->prev->longitude,Navigator.currWP->longitude,lat,lon,Navigator.currWP->initialCourse,&atd);
-		Navigator.prevWPsTotDist+=Rad2Km(atd); //we add only the ATD
-		Navigator.totalDistKm-=Rad2Km(Navigator.currWP->dist)-Rad2Km(atd); //from the total substract the skipped reamaining dst
-		Navigator.totalDistKm-=Navigator.currWP->next->dist; //from the total substract the dst from skipped wp to the next
-		Navigator.currWP=Navigator.currWP->next; //jump to the next
-		Navigator.currWP->initialCourse=calcGreatCircleRoute(lat,lon,Navigator.currWP->latitude,Navigator.currWP->longitude,&Navigator.currWP->dist); //recalc course
-		Navigator.totalDistKm+=Rad2Km(Navigator.currWP->dist); //we add the new dst form current pos to the next WP
-		if(Navigator.currWP!=Navigator.dest) Navigator.status=NAV_STATUS_NAV_TO_WPT;
-		else Navigator.status=NAV_STATUS_NAV_TO_DST;
+		calcGCCrossTrackError(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> longitude,lat,lon,Navigator.currWP-> initialCourse,&atd);
+		Navigator.prevWPsTotDist += Rad2Km(atd); //we add only the ATD
+		Navigator.totalDistKm -= Rad2Km(Navigator.currWP-> dist)-Rad2Km(atd); //from the total substract the skipped reamaining dst
+		Navigator.totalDistKm -= Navigator.currWP-> next-> dist; //from the total substract the dst from skipped wp to the next
+		Navigator.currWP = Navigator.currWP-> next; //jump to the next
+		Navigator.currWP-> initialCourse = calcGreatCircleRoute(lat,lon,Navigator.currWP-> latitude,Navigator.currWP-> longitude,&Navigator.currWP-> dist); //recalc course
+		Navigator.totalDistKm += Rad2Km(Navigator.currWP-> dist); //we add the new dst form current pos to the next WP
+		if(Navigator.currWP != Navigator.dest) Navigator.status = NAV_STATUS_NAV_TO_WPT;
+		else Navigator.status = NAV_STATUS_NAV_TO_DST;
 	}
 }
 
