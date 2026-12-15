@@ -109,8 +109,8 @@ bool GeoidalIsOpen() {
 
 void GeoidalClose() {
 	if(egm96data!=NULL) {
-			free(egm96data);
-			egm96data=NULL;
+		free(egm96data);
+		egm96data=NULL;
 	}
 }
 

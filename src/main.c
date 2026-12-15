@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 14/12/2026
+// Last change : 15/12/2026
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
@@ -181,7 +181,7 @@ int main(int argc, char** argv) {
 				break;
 		} //end of display switch
 		FBrenderFlush();
-		TSreaderGetTouch(&lastTouch); //wait that the user touches the screen and get the coordinates of the touch
+		if (!TSreaderGetTouch(&lastTouch)) break; //wait that the user touches the screen and get the coordinates of the touch
 		switch(mainData.status) { //depending on which screen we are process the input touch
 			case MAIN_DISPLAY_MENU: //here process main menu input
 				if(lastTouch.x>=20 && lastTouch.x<=200) { //touched the first column of buttons

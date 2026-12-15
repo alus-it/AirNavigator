@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 12/12/2013
+// Last change : 15/12/2026
 // Description : Reads from a NMEA serial device NMEA sentences and parse them
 //============================================================================
 
@@ -81,11 +81,11 @@ struct GPSdata {
 
 struct GPSdata gps;
 
-char GPSreceiverStart(void);
+bool GPSreceiverStart(void);
 void GPSreceiverStop(void);
 void GPSreceiverClose(void);
 
-char updateDate(int newDay, int newMonth, int newYear);
+bool updateDate(int newDay, int newMonth, int newYear);
 void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithNoFix);
 void updateGroundSpeedAndDirection(float newSpeedKmh, float newSpeedKnots, float newTrueTrack, float newMagneticTrack);
 void updateSpeed(float newSpeedKnots);

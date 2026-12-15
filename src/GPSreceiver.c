@@ -31,21 +31,28 @@
 #include "HSI.h"
 #include "BlackBox.h"
 
-
 struct GPSreceiverStruct {
 	pthread_t thread;
-	volatile short reading; //-1 means still not initialized
+	bool running;
+	bool mutexCreated;
+	bool threadCreated;
+	pthread_mutex_t runningMutex;
 #ifdef SERIAL_DEVICE
 	long BAUD;
 	int DATABITS,STOPBITS,PARITYON,PARITY;
 #endif
 };
 
+static bool GPSreceiverIsRunning(void);
+static bool setGPSreceiverRunning(bool running);
 void configureGPSreceiver(void);
 void* run(void *ptr);
 
 static struct GPSreceiverStruct GPSreceiver = {
-	.reading=-1, //-1 means still not initialized
+	.running = false,
+	.mutexCreated = false,
+	.threadCreated = false,
+	.runningMutex = PTHREAD_MUTEX_INITIALIZER
 };
 
 struct GPSdata gps = {
@@ -67,6 +74,29 @@ struct GPSdata gps = {
 	.vdop=50,
 	.fixMode=MODE_UNKNOWN
 };
+
+static bool GPSreceiverIsRunning(void) {
+	if (pthread_mutex_lock(&GPSreceiver.runningMutex)) {
+		printLog("GPSreceiver: ERROR unable to lock reading-state mutex.\n");
+		return false;
+	}
+	bool running = GPSreceiver.running;
+	if (pthread_mutex_unlock(&GPSreceiver.runningMutex)) printLog("GPSreceiver: ERROR unable to unlock reading-state mutex.\n");
+	return running;
+}
+
+static bool setGPSreceiverRunning(bool running) {
+	if (pthread_mutex_lock(&GPSreceiver.runningMutex)) {
+		printLog("GPSreceiver: ERROR unable to lock reading-state mutex.\n");
+		return false;
+	}
+	GPSreceiver.running = running;
+	if (pthread_mutex_unlock(&GPSreceiver.runningMutex)) {
+		printLog("GPSreceiver: ERROR unable to unlock reading-state mutex.\n");
+		return false;
+	}
+	return true;
+}
 
 void configureGPSreceiver(void) {
 	if(config.GPSdevName==NULL) config.GPSdevName=strdup("/var/run/gpsfeed"); //Default value
@@ -169,8 +199,7 @@ void configureGPSreceiver(void) {
 	} //end of switch parity
 #endif
 	GeoidalOpen();
-	pthread_mutex_init(&gps.mutex, NULL);
-	GPSreceiver.reading=0;
+	if (!GPSreceiver.mutexCreated) GPSreceiver.mutexCreated = !pthread_mutex_init(&gps.mutex, NULL);
 	updateNumOfTotalSatsInView(0); //Display: at the moment we have no info from GPS
 	updateNumOfActiveSats(0);
 	FBrenderFlush();
@@ -197,21 +226,21 @@ void* run(void *ptr) { //listening function, it will be ran in a separate thread
 		if (buf!=NULL) {
 			int maxfd=fd+1;
 			fd_set readfs;
-			FD_SET(fd,&readfs);
 			int toRead_redBytes=0; // return flag of select() or number of bytes red
 			struct timeval timeout;
-			timeout.tv_sec = 5;
-			timeout.tv_usec = 0;
 			while(read(fd,buf,NMEA_BUFFER_SIZE)>0); // flush the stream
-			while(GPSreceiver.reading) { // loop while waiting for input
+			while(GPSreceiverIsRunning()) { // loop while waiting for input
+				FD_ZERO(&readfs);
+				FD_SET(fd, &readfs);
+				timeout.tv_sec = 5; // reset the timeout
+				timeout.tv_usec = 0;
 				toRead_redBytes=select(maxfd,&readfs,NULL,NULL,&timeout); //wait to read because the read is now non-blocking
-				if(GPSreceiver.reading) { // further check if we want still to read after waiting
+				if(GPSreceiverIsRunning()) { // further check if we want still to read after waiting
 					if(toRead_redBytes==1) {
 						toRead_redBytes=read(fd,buf,NMEA_BUFFER_SIZE);
 						NMEAparserProcessBuffer(buf,toRead_redBytes);
-						timeout.tv_sec = 5; // reset the timeout
 					} else {
-						GPSreceiver.reading=0;
+						setGPSreceiverRunning(false);
 						if(toRead_redBytes==0) printLog("GPSreceiver: WARNING Nothing received on GPS serial port or pipe within 5 seconds, closing device.\n");
 						else printLog("GPSreceiver: ERROR Unable to wait for input on GPS serial port or pipe on the chosen device.\n");
 					}
@@ -228,28 +257,39 @@ void* run(void *ptr) { //listening function, it will be ran in a separate thread
 		fd=-1;
 		printLog("ERROR: Can't open the GPS serial port or pipe on the chosen device.\n");
 	}
-	GPSreceiver.reading=0;
+	setGPSreceiverRunning(false);
 	pthread_exit(NULL);
 	return NULL;
 }
 
-char GPSreceiverStart(void) { //function to start the listening thread
-	if(GPSreceiver.reading==-1) configureGPSreceiver();
-	if(!GPSreceiver.reading) {
-		GPSreceiver.reading=1;
+bool GPSreceiverStart(void) { //function to start the listening thread
+	if (GPSreceiverIsRunning()) return true;
+	if (!GPSreceiver.mutexCreated) configureGPSreceiver();
+	if (GPSreceiver.threadCreated) {
+		if (pthread_join(GPSreceiver.thread,NULL)) {
+			printLog("GPSreceiver: ERROR unable to terminate existing reading thread prior to restart it.\n");
+			return false;
+		}
+		else GPSreceiver.threadCreated = false;
+	}
+	if (GPSreceiver.mutexCreated && setGPSreceiverRunning(true)) {
 		if(pthread_create(&GPSreceiver.thread,NULL,run,(void*)NULL)) {
-			GPSreceiver.reading=0;
+			setGPSreceiverRunning(false);
 			printLog("GPSreceiver: ERROR unable to create the reading thread.\n");
 		}
+		else GPSreceiver.threadCreated = true;
 	}
-	return GPSreceiver.reading;
+	return GPSreceiverIsRunning();
 }
 
 void GPSreceiverClose(void) {
-	GPSreceiver.reading=0;
-	pthread_join(GPSreceiver.thread,NULL); //wait for thread death
-	pthread_mutex_destroy(&gps.mutex);
-	GeoidalClose();
+	if (GPSreceiverIsRunning()) setGPSreceiverRunning(false);
+	if (GPSreceiver.threadCreated) {
+		if (pthread_join(GPSreceiver.thread,NULL)) printLog("GPSreceiver: ERROR unable to terminate the reading thread.\n");
+		else GPSreceiver.threadCreated = false;
+	}
+	if (GPSreceiver.mutexCreated && !GPSreceiver.threadCreated) GPSreceiver.mutexCreated = pthread_mutex_destroy(&gps.mutex);
+	if (!GPSreceiver.threadCreated) GeoidalClose();
 }
 
 /*void updateHdiluition(float hDiluition) {
@@ -268,19 +308,17 @@ void updateDiluition(float pDiluition, float hDiluition, float vDiluition) {
 	}
 }*/
 
-char updateDate(int newDay, int newMonth, int newYear) {
-	if(gps.day!=newDay) {
-		gps.day=newDay;
-		gps.month=newMonth;
-		gps.year=newYear;
-		if(gps.year<2000) gps.year+=2000;
-		//if(getMainStatus()==MAIN_DISPLAY_HSI) PrintDate(gps.day,gps.month,gps.year);
-		if(getMainStatus()==MAIN_DISPLAY_SUNRISE_SUNSET) {
-			//TODO: ....
-		}
-		return 1;
+bool updateDate(int newDay, int newMonth, int newYear) {
+	if(gps.day == newDay) return false;
+	gps.day=newDay;
+	gps.month=newMonth;
+	gps.year=newYear;
+	if(gps.year<2000) gps.year+=2000;
+	//if(getMainStatus()==MAIN_DISPLAY_HSI) PrintDate(gps.day,gps.month,gps.year);
+	if(getMainStatus()==MAIN_DISPLAY_SUNRISE_SUNSET) {
+		//TODO: ....
 	}
-	return 0;
+	return true;
 }
 
 void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithNoFix) {
