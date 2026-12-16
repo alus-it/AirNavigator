@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/2/2016
+// Last change : 16/12/2026
 // Description : Produces tracelogFiles as XML GPX files
 //============================================================================
 
@@ -208,8 +208,11 @@ void BlackBoxClose(void) {
 				"</metadata>\n"
 				"</gpx>",BlackBox.trackPointCounter,BlackBox.filename,BlackBox.cyear,BlackBox.cmonth,BlackBox.cday,BlackBox.chour,BlackBox.cmin,BlackBox.csec,BlackBox.minlat,BlackBox.minlon,BlackBox.maxlat,BlackBox.maxlon);
 		fclose(BlackBox.tracklogFile);
+		BlackBox.tracklogFile = NULL;
 	}
-	free(BlackBox.filename);
-	BlackBox.filename = NULL;
+	if(BlackBox.filename != NULL) {
+		free(BlackBox.filename);
+		BlackBox.filename = NULL;
+	}
 }
 
