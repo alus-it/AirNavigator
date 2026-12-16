@@ -84,7 +84,7 @@ bool GeoidalOpen() {
 	fseek(egm96dataFile,0,SEEK_SET);
 	if(len == EGM96SIZE) {
 		egm96data = (unsigned char*)malloc(len+1);
-		if(egm96data == NULL) {
+		if(!egm96data) {
 			fclose(egm96dataFile);
 			printLog("ERROR: Unable to load in memory the egm96 data.\n");
 			return true;

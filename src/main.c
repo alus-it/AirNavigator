@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 15/12/2026
+// Last change : 16/12/2026
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
@@ -44,7 +44,7 @@ struct mainStruct {
 };
 
 void releaseAll(void);
-int showMessage(unsigned short color, bool logMessage, const char *args, ...);
+void showMessage(unsigned short color, bool logMessage, const char *args, ...);
 
 static struct mainStruct mainData = {
 	.status = MAIN_NOT_INIT,
@@ -115,18 +115,20 @@ int main(int argc, char** argv) {
 						(entry-> d_name[len-2] == 'P' || entry-> d_name[len-2] == 'p') &&
 						(entry-> d_name[len-1] == 'X' || entry-> d_name[len-1] == 'x')) {
 					fileEntry newFile = (fileEntry)malloc(sizeof(struct fileName));
-					newFile-> name = strdup(entry-> d_name);
-					newFile-> seqNo = numGPXfiles;
-					newFile-> next = NULL;
-					if(numGPXfiles == 0) { //it's the first
-							fileList = newFile;
-							newFile-> prev = NULL;
-					} else {
-							currFile-> next = newFile;
-							newFile-> prev = currFile; //link to the previous
+					if (newFile != NULL) {
+						newFile-> name = strdup(entry-> d_name);
+						newFile-> seqNo = numGPXfiles;
+						newFile-> next = NULL;
+						if(numGPXfiles == 0) { //it's the first
+								fileList = newFile;
+								newFile-> prev = NULL;
+						} else {
+								currFile-> next = newFile;
+								newFile-> prev = currFile; //link to the previous
+						}
+						currFile = newFile;
+						numGPXfiles++;
 					}
-					currFile = newFile;
-					numGPXfiles++;
 				}
 		}
 		closedir(dir);
@@ -289,20 +291,16 @@ enum mainStatus getMainStatus(void) {
 	return mainData.status;
 }
 
-int showMessage(unsigned short color, bool logMessage, const char *args, ...) {
-	int done = -1;
-	if(args != NULL) {
-		if(mainData.bottomBarMsg != NULL) {
-			free(mainData.bottomBarMsg);
-			mainData.bottomBarMsg = NULL;
-		}
-		va_list arg;
-		va_start(arg,args);
-		done = vasprintf(&mainData.bottomBarMsg,args,arg);
-		if(done) {
-			mainData.bottomBarMsgColor = color;
-			if(logMessage) printLog("%s\n",mainData.bottomBarMsg);
-		}
+void showMessage(unsigned short color, bool logMessage, const char *args, ...) {
+	if(args == NULL) return;
+	if(mainData.bottomBarMsg != NULL) {
+		free(mainData.bottomBarMsg);
+		mainData.bottomBarMsg = NULL;
 	}
-	return done;
+	va_list arg;
+	va_start(arg,args);
+	if (vasprintf(&mainData.bottomBarMsg,args,arg) > 0) {
+		mainData.bottomBarMsgColor = color;
+		if(logMessage) printLog("%s\n",mainData.bottomBarMsg);
+	}
 }

@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 22/1/2014
+// Last change : 16/12/2026
 // Description : FrameBuffer renderer
 //============================================================================
 
@@ -36,7 +36,7 @@ struct FBrenderStruct {
 	char *fbp;
 	char *fbbackp;
 	int iClipTop,iClipBottom,iClipMin,iClipMax;
-	short isOpen;
+	bool isOpen;
 };
 
 void FBrenderScroll(int target_y, int source_y, int height);
@@ -45,13 +45,13 @@ unsigned long FixSqrt(unsigned long x);
 static struct FBrenderStruct FBrender = {
 	.fbfd = -1,
 	.screensize = 0,
-	.fbp = 0,
-	.fbbackp = 0,
+	.fbp = NULL,
+	.fbbackp = NULL,
 	.iClipTop = 0,
 	.iClipBottom = 272,
 	.iClipMin = 0,
 	.iClipMax = 480,
-	.isOpen = -1
+	.isOpen = false
 };
 
 unsigned short Color(int r, int g, int b) {
@@ -62,24 +62,22 @@ int FBrenderBpp(void) {
 	return FBrender.vinfo.bits_per_pixel;
 }
 
-short FBrenderOpen(void) {
+bool FBrenderOpen(void) {
+	if (FBrender.isOpen) return true;
 	FBrender.fbfd = open("/dev/fb",O_RDWR);
 	if(!FBrender.fbfd) { //open the framebuffer
 		printf("FATAL ERROR: Impossible to open the framebuffer.\n");
-		FBrender.isOpen = -1;
-		return 0;
+		return false;
 	}
 	if(ioctl(FBrender.fbfd,FBIOGET_FSCREENINFO,&FBrender.finfo)) { // Get fixed screen information
 		printf("FATAL ERROR: Impossible to get fixed screen information from framebuffer.\n");
 		close(FBrender.fbfd);
-		FBrender.isOpen = -2;
-		return 0;
+		return false;
 	}
 	if(ioctl(FBrender.fbfd,FBIOGET_VSCREENINFO,&FBrender.vinfo)) { // Get variable screen information
 		printf("FATAL ERROR: Impossible to get variable screen information from framebuffer.\n");
 		close(FBrender.fbfd);
-		FBrender.isOpen = -3;
-		return 0;
+		return false;
 	}
 	screen.width = FBrender.vinfo.xres;
 	screen.height = FBrender.vinfo.yres;
@@ -93,16 +91,18 @@ short FBrenderOpen(void) {
 		printf("FATAL ERROR: Impossible to map the screen device to memory.\n");
 		munmap(FBrender.fbp,FBrender.screensize);
 		close(FBrender.fbfd);
-		FBrender.isOpen = -4;
-		return 0;
+		return false;
 	}
 	FBrender.fbbackp = (char*)malloc(FBrender.screensize);
-	FBrender.isOpen = 1;
-	return 1;
+	if(!FBrender.fbbackp) {
+		printf("FATAL ERROR: Impossible to allocate memory for the screen.\n");
+		return false;
+	}
+	FBrender.isOpen = true;
+	return true;
 }
 
 void FBrenderClose(void) {
-	if(FBrender.isOpen != 1) return;
 	if(FBrender.fbfd > 0) {
 		munmap(FBrender.fbp,FBrender.screensize);
 		close(FBrender.fbfd);

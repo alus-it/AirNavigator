@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/2/2016
+// Last change : 16/12/2026
 // Description : Header of the navigation manager: Navigator.c
 //============================================================================
 
@@ -29,7 +29,7 @@ enum navigatorStatus {
 };
 
 int NavLoadFlightPlan(char* GPXfile);
-void NavAddWayPoint(double latWP, double lonWP, double altWP, char *WPname);
+bool NavAddWayPoint(double latWP, double lonWP, double altWP, char *WPname);
 void NavRedrawNavInfo(void);
 void NavRedrawEphemeridalInfo(void);
 void NavClearRoute(void);

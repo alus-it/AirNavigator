@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 14/12/2026
+// Last change : 16/12/2026
 // Description : Navigation manager
 //============================================================================
 
@@ -226,10 +226,11 @@ int NavLoadFlightPlan(char* GPXfile) {
 	return wpcounter;
 }
 
-void NavAddWayPoint(double latWP, double lonWP, double altWPmt, char *WPname) {
-	if(Navigator.status != NAV_STATUS_NO_ROUTE_SET) return;
+bool NavAddWayPoint(double latWP, double lonWP, double altWPmt, char *WPname) {
+	if(Navigator.status != NAV_STATUS_NO_ROUTE_SET) return false;
 	wayPoint newWP;
 	newWP = (wayPoint)malloc(sizeof(struct wp));
+	if (!newWP) return false;
 	newWP-> name = strdup(WPname);
 	newWP-> latitude = latWP;
 	newWP-> longitude = lonWP;
@@ -244,6 +245,7 @@ void NavAddWayPoint(double latWP, double lonWP, double altWPmt, char *WPname) {
 	}
 	Navigator.currWP = newWP;
 	newWP-> seqNo = Navigator.numWayPoints++;
+	return true;
 }
 
 int NavReverseRoute(void) {
