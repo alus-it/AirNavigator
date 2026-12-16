@@ -187,7 +187,8 @@ int NavLoadFlightPlan(char* GPXfile) {
 	int wpcounter = 0,i;
 	node_t* node;
 	double latX,lonX,altX;
-	for(i = 0;i < total;i++) {
+	bool allOK = true;
+	for(i = 0; i < total && allOK; i++) {
 		wp = roxml_get_chld(route,NULL,i);
 		text = roxml_get_name(wp,NULL,0);
 		if(strcmp(text,"rtept") == 0) {
@@ -213,11 +214,16 @@ int NavLoadFlightPlan(char* GPXfile) {
 				text = roxml_get_content(node,NULL,0,NULL);
 				if(text == NULL) asprintf(&text,"Unamed WP %d",wpcounter);
 			} else asprintf(&text,"Unamed WP %d",wpcounter);
-			NavAddWayPoint(Deg2Rad(latX),Deg2Rad(-lonX),altX,text); //East longitudes are positive according to the GPX standard
+			allOK = NavAddWayPoint(Deg2Rad(latX),Deg2Rad(-lonX),altX,text); //East longitudes are positive according to the GPX standard
 		}
 	}
 	roxml_release(RELEASE_ALL);
 	roxml_close(root);
+	if(!allOK) {
+		printLog("ERROR: Unable to add Waypoint(s) to the route.\n");
+		NavClearRoute();
+		return -4;
+	}
 	if(NavCalculateRoute() < 0) {
 		printLog("ERROR: NavCalculateRoute FAILED.\n");
 		NavClearRoute();
