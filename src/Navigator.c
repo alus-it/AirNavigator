@@ -55,7 +55,7 @@ struct NavigatorStruct {
 };
 
 void NavConfigure(void);
-short NavCalculateRoute(void);
+short NavCalculateRoute(bool addReversedRoute);
 void NavFindNextWP(double lat, double lon);
 void updateDtgEteEtaAs(double atd, float timestamp, double remainDist);
 
@@ -78,7 +78,8 @@ void NavConfigure(void) {
 	else Navigator.status = oldStatus;
 }
 
-short NavCalculateRoute(void) {
+short NavCalculateRoute(bool addReversedRoute) {
+	if(Navigator.routeLogPath == NULL) return -6;
 	if(Navigator.status == NAV_STATUS_NO_ROUTE_SET) Navigator.status = NAV_STATUS_NAV_BUSY;
 	else if(Navigator.status != NAV_STATUS_NAV_BUSY) return -1;
 	if(Navigator.dept != NULL) {
@@ -86,6 +87,14 @@ short NavCalculateRoute(void) {
 				if(Navigator.dept-> next == NULL) return -3;
 		} else if(Navigator.numWayPoints != 1) return -4;
 	} else return -5;
+	if(Navigator.routeLog != NULL) return -7;
+	Navigator.routeLog = fopen(Navigator.routeLogPath,addReversedRoute ? "a+" : "w"); //Create or reopen the route log file
+	if(Navigator.routeLog == NULL) {
+		printLog("ERROR not possible to write the route log file.\n");
+		Navigator.status = NAV_STATUS_NO_ROUTE_SET;
+		return -3;
+	}
+	if(addReversedRoute) fprintf(Navigator.routeLog,"\n\n\nREVERSED ROUTE\n\n");
 	Navigator.totalDistKm = 0;
 	Navigator.prevWPsTotDist = 0;
 	Navigator.dest = Navigator.currWP;
@@ -142,6 +151,7 @@ short NavCalculateRoute(void) {
 	} else //Navigator.numWayPoints==1
 		fprintf(Navigator.routeLog,"* Route with only one waypoint: %s\n",Navigator.currWP-> name);
 	if(Navigator.routeLog != NULL) fclose(Navigator.routeLog); //Close the route log file when not needed
+	Navigator.routeLog = NULL;
 	Navigator.status = NAV_STATUS_TO_START_NAV;
 	return 1;
 }
@@ -151,17 +161,6 @@ int NavLoadFlightPlan(char* GPXfile) {
 	if(Navigator.status == NAV_STATUS_NOT_INIT) NavConfigure();
 	if(Navigator.status == NAV_STATUS_NOT_INIT) return -2;
 	NavClearRoute();
-	Navigator.routeLogPath = strdup(GPXfile);
-	int len = strlen(Navigator.routeLogPath);
-	Navigator.routeLogPath[len-3] = 't';
-	Navigator.routeLogPath[len-2] = 'x';
-	Navigator.routeLogPath[len-1] = 't';
-	Navigator.routeLog = fopen(Navigator.routeLogPath,"w"); //Create the route log file: NavCalculateRoute() will write in it
-	if(Navigator.routeLog == NULL) {
-		printLog("ERROR not possible to write the route log file.\n");
-		Navigator.status = NAV_STATUS_NO_ROUTE_SET;
-		return -3;
-	}
 	node_t* root = roxml_load_doc(GPXfile);
 	if(root == NULL) {
 		printLog("ERROR no such file '%s'\n",GPXfile);
@@ -224,7 +223,12 @@ int NavLoadFlightPlan(char* GPXfile) {
 		NavClearRoute();
 		return -4;
 	}
-	if(NavCalculateRoute() < 0) {
+	Navigator.routeLogPath = strdup(GPXfile);
+	int len = strlen(Navigator.routeLogPath);
+	Navigator.routeLogPath[len-3] = 't';
+	Navigator.routeLogPath[len-2] = 'x';
+	Navigator.routeLogPath[len-1] = 't';
+	if(NavCalculateRoute(false) < 0) {
 		printLog("ERROR: NavCalculateRoute FAILED.\n");
 		NavClearRoute();
 		return -3;
@@ -273,14 +277,7 @@ int NavReverseRoute(void) {
 	Navigator.currWP-> prev = NULL;
 	Navigator.dept = Navigator.currWP;
 	Navigator.currWP = Navigator.dest;
-	Navigator.routeLog = fopen(Navigator.routeLogPath,"a+"); //Reopen the route log file to write about the reversed route
-	if(Navigator.routeLog == NULL) {
-		printLog("ERROR not possible to write the route log file.\n");
-		NavClearRoute();
-		return 0;
-	}
-	fprintf(Navigator.routeLog,"\n\n\nREVERSED ROUTE\n\n");
-	if(NavCalculateRoute() < 0) {
+	if(NavCalculateRoute(true) < 0) {
 		printLog("ERROR: NavCalculateRoute FAILED!\n");
 		NavClearRoute();
 		return 0;
@@ -307,8 +304,14 @@ void NavClearRoute(void) {
 	Navigator.atd = -1;
 	Navigator.WPreaminDist = -1;
 	Navigator.TotRemainDist = -1;
-	free(Navigator.routeLogPath);
-	Navigator.routeLogPath = NULL;
+	if (Navigator.routeLogPath != NULL) {
+		free(Navigator.routeLogPath);
+		Navigator.routeLogPath = NULL;
+	}
+	if(Navigator.routeLog != NULL) {
+		fclose(Navigator.routeLog);
+		Navigator.routeLog = NULL;
+	}
 	Navigator.status = NAV_STATUS_NO_ROUTE_SET;
 }
 
