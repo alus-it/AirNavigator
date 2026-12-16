@@ -45,7 +45,7 @@ unsigned long FixSqrt(unsigned long x);
 static struct FBrenderStruct FBrender = {
 	.fbfd = -1,
 	.screensize = 0,
-	.fbp = NULL,
+	.fbp = MAP_FAILED,
 	.fbbackp = NULL,
 	.iClipTop = 0,
 	.iClipBottom = 272,
@@ -65,7 +65,7 @@ int FBrenderBpp(void) {
 bool FBrenderOpen(void) {
 	if (FBrender.isOpen) return true;
 	FBrender.fbfd = open("/dev/fb",O_RDWR);
-	if(!FBrender.fbfd) { //open the framebuffer
+	if(FBrender.fbfd < 0) { //open the framebuffer
 		printf("FATAL ERROR: Impossible to open the framebuffer.\n");
 		return false;
 	}
@@ -87,15 +87,15 @@ bool FBrenderOpen(void) {
 	FBrender.iClipMax = screen.width;
 	FBrender.screensize = FBrender.vinfo.xres*FBrender.vinfo.yres*FBrender.vinfo.bits_per_pixel/8; // Figure out the size of the screen in bytes
 	FBrender.fbp = (char *)mmap(0,FBrender.screensize,PROT_READ|PROT_WRITE,MAP_SHARED,FBrender.fbfd,0); // Map the device to memory
-	if((int)FBrender.fbp == -1) {
+	if(FBrender.fbp == MAP_FAILED) {
 		printf("FATAL ERROR: Impossible to map the screen device to memory.\n");
-		munmap(FBrender.fbp,FBrender.screensize);
-		close(FBrender.fbfd);
+		FBrenderClose();
 		return false;
 	}
 	FBrender.fbbackp = (char*)malloc(FBrender.screensize);
 	if(!FBrender.fbbackp) {
 		printf("FATAL ERROR: Impossible to allocate memory for the screen.\n");
+		FBrenderClose();
 		return false;
 	}
 	FBrender.isOpen = true;
@@ -103,12 +103,12 @@ bool FBrenderOpen(void) {
 }
 
 void FBrenderClose(void) {
-	if(FBrender.fbfd > 0) {
-		munmap(FBrender.fbp,FBrender.screensize);
-		close(FBrender.fbfd);
-	}
-	if(FBrender.fbbackp) free(FBrender.fbbackp);
+	if(FBrender.fbp != MAP_FAILED && !munmap(FBrender.fbp,FBrender.screensize)) FBrender.fbp = MAP_FAILED;
+	if(FBrender.fbfd >= 0) close(FBrender.fbfd);
 	FBrender.fbfd = -1;
+	if(FBrender.fbbackp) free(FBrender.fbbackp);
+	FBrender.fbbackp = NULL;
+	FBrender.isOpen = false;
 }
 
 void FBrenderClear(int aFromY, int aNrLines, unsigned short aColor) {
