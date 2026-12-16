@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 15/12/2026
+// Last change : 16/12/2026
 // Description : Parses NMEA sentences from a GPS device
 //============================================================================
 
@@ -163,22 +163,22 @@ void NMEAparserProcessBuffer(unsigned char *buf, int redBytes) {
 
 bool parseNMEAsentence() {
 	if(strlen(NMEAparser.sentence) < 6) return false; //wrong sentence
-	bool success = false;
+	bool usedSentence = false;
 	bool unexpected = false;
 	switch(NMEAparser.sentence[3]) {
 		case 'G': //GGA GSA GSV GLL GBS
 			switch(NMEAparser.sentence[4]) {
 				case 'G': //GGA
 					if(NMEAparser.sentence[5] == 'A') {
-						success = parseGGA();
+						usedSentence = parseGGA();
 						#ifdef PRINT_SENTENCES
 						printLog("Time difference: %f\n",NMEAparser.newerTimestamp-NMEAparser.rcvdTimestamp);
 						#endif
 					} else unexpected = true;
 					break;
 				case 'S': //GSA GSV
-					if(NMEAparser.sentence[5] == 'A') success = parseGSA(); //GSA
-					else if(NMEAparser.sentence[5] == 'V') success = parseGSV(); //GSV
+					if(NMEAparser.sentence[5] == 'A') usedSentence = parseGSA(); //GSA
+					else if(NMEAparser.sentence[5] == 'V') usedSentence = parseGSV(); //GSV
 					 else unexpected = true;
 					break;
 				default:
@@ -186,7 +186,7 @@ bool parseNMEAsentence() {
 			}
 			break;
 		case 'R': //RMC
-			if(NMEAparser.sentence[4] == 'M' && NMEAparser.sentence[5] == 'C') success = parseRMC();
+			if(NMEAparser.sentence[4] == 'M' && NMEAparser.sentence[5] == 'C') usedSentence = parseRMC();
 			else unexpected = true;
 			break;
 		default:
@@ -194,9 +194,8 @@ bool parseNMEAsentence() {
 	}
 	#ifdef PRINT_SENTENCES
 	if (unexpected) printLog("Received unexpected sentence: %s\n",NMEAparser.sentence);
-	else if(!success) printLog("WARNING: Received unparsable sentence: %s\n",NMEAparser.sentence);
 	#endif
-	return success;
+	return usedSentence;
 }
 
 bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE, bool dateChaged) {
@@ -328,6 +327,7 @@ bool parseDate(char* field, int* dd, int* mm, int* yy) {
 bool parseLatitude(char* firstField, char* secondField, int* latDeg, float* latMin, bool* latNorth) {
 	if(firstField[0] == '\0' || secondField[0] == '\0') return false;
 	if(sscanf(firstField,"%2d%f",latDeg,latMin) != 2) return false; //Latitude ddmm.mm
+	if (*latDeg < 0 || *latDeg > 90 || *latMin < 0 || *latMin > 60) return false;
 	switch(secondField[0]) { //North or South
 		case 'N':
 			*latNorth = true;
@@ -343,6 +343,7 @@ bool parseLatitude(char* firstField, char* secondField, int* latDeg, float* latM
 bool parseLongitude(char* firstField, char* secondField, int* lonDeg, float* lonMin, bool* lonEast) {
 	if(firstField[0] == '\0' || secondField[0] == '\0') return false;
 	if(sscanf(firstField,"%3d%f",lonDeg,lonMin) != 2) return false; //Longitude dddmm.mm
+	if (*lonDeg < 0 || *lonDeg > 180 || *lonMin < 0 || *lonMin > 60) return false;
 	return parseEastWest(secondField,lonEast);
 }
 
