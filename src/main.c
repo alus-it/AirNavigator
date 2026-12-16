@@ -281,9 +281,9 @@ int main(int argc, char** argv) {
 }
 
 void releaseAll(void) {
-	closeLog();
 	TSreaderClose();
 	FBrenderClose();
+	closeLog();
 	pthread_exit(NULL);
 }
 
