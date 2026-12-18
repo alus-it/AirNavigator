@@ -35,9 +35,9 @@ static struct EphemeridesStruct {
 	struct EphemeridesData destination;
 } Ephemerides;
 
-int calcSunriseSunset(double lat, double lon, int day, int month, int year, double zenith, int localOffset, double *riseTime, double *setTime) {
+enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double zenith, int localOffset, double *riseTime, double *setTime) {
 	int retVal = SUN_RISES_AND_SETS;
-	lon = -lon; //Beacuse here longitudes to E are to be considered as positive
+	lon = -lon; //Because here longitudes to E are to be considered as positive
 	double N = floor(275*month/9)-(floor((month+9)/12)*(1+floor((year-4*floor(year/4)+2)/3)))+day-30;
 	double lngHour = Rad2Deg(lon)/15;
 	double localT = -1;
@@ -78,7 +78,7 @@ int calcSunriseSunset(double lat, double lon, int day, int month, int year, doub
 	return retVal;
 }
 
-int calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime) {
+enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime) {
 	struct tm time_str;
 	long timestamp = time(NULL); //get current time
 	time_str = *localtime(&timestamp); //to obtain day, month, year, hour and minute
