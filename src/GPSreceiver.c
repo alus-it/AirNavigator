@@ -45,8 +45,8 @@ struct GPSreceiverStruct {
 
 static bool GPSreceiverIsRunning(void);
 static bool setGPSreceiverRunning(bool running);
-void configureGPSreceiver(void);
-void* run(void *ptr);
+static void configureGPSreceiver(void);
+static void* run(void *ptr);
 
 static struct GPSreceiverStruct GPSreceiver = {
 	.running = false,
@@ -98,7 +98,7 @@ static bool setGPSreceiverRunning(bool running) {
 	return true;
 }
 
-void configureGPSreceiver(void) {
+static void configureGPSreceiver(void) {
 	if(config.GPSdevName == NULL) config.GPSdevName = strdup("/var/run/gpsfeed"); //Default value
 #ifdef SERIAL_DEVICE
 	switch(config.GPSbaudRate) { //configuration of the serial port
@@ -205,7 +205,7 @@ void configureGPSreceiver(void) {
 	FBrenderFlush();
 }
 
-void* run(void *ptr) { //listening function, it will be ran in a separate thread
+static void* run(void *ptr) { //listening function, it will be ran in a separate thread
 	static int fd = -1;
 	fd = open(config.GPSdevName,O_RDONLY|O_NOCTTY|O_NONBLOCK); //read only, non blocking
 	if(fd >= 0) {

@@ -10,13 +10,11 @@
 // Description : Parses SiRF messages from a GPS device
 //============================================================================
 
-
 #ifndef SIRFPARSER_H_
 #define SIRFPARSER_H_
 
 #define SIRF_BUFFER_SIZE        1034
 
 void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes);
-
 
 #endif

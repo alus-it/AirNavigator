@@ -18,6 +18,4 @@
 
 void NMEAparserProcessBuffer(unsigned char *buf, int redBytes);
 
-
-
 #endif

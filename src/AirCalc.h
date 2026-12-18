@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 14/12/2026
+// Last change : 18/12/2026
 // Description : Header of AirCalc.c
 //============================================================================
 
@@ -16,10 +16,9 @@
 #include <math.h>
 #include "Common.h"
 
-// Common calculation constants
-const double TWO_PI;
-const double SIXTYTH;
-const int MILE_FT; // 1 Mile = 5280 Ft (1760 Yards)
+extern const double TWO_PI;
+extern const double SIXTYTH;
+extern const int MILE_FT; // 1 Mile = 5280 Ft (1760 Yards)
 
 double Km2Nm(const double valueKm);
 double Nm2Km(const double valueNm);
@@ -60,7 +59,7 @@ void convertDecimal2DegMinSec(const double dec, int *deg, int *min, float *sec);
 void convertRad2DegMinSec(const double rad, int *deg, int *min, float *sec);
 void convertTimestamp2HourMinSec(const float timestamp, int *hour, int *min, float *sec);
 double calcWindDirSpeed(const double crs, const double hd, const double tas, const double gs, double *ws);
-int calcHeadingGroundSpeed(const double crs, const double wd, const double tas, const double ws, double *hd, double *gs);
+bool calcHeadingGroundSpeed(const double crs, const double wd, const double tas, const double ws, double *hd, double *gs);
 double calcCourseGroundSpeed(const double hd, const double wd, const double tas, const double ws, double *gs);
 void calcHeadCrossWindComp(const double ws, const double wd, const double rd, double *hw, double *xw);
 void calcBisector(double currCourse, const double nextCourse, double *bisector, double *bisectorOpposite);

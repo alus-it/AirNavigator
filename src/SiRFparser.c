@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 27/11/2013
+// Last change : 18/12/2026
 // Description : Parses SiRF messages from a GPS device
 //============================================================================
 
@@ -23,10 +23,8 @@
 #include "GPSreceiver.h"
 
 #define MAX_PAYLOAD_LENGHT 1023
-
 #define SIRF_GEODETIC_MSGID 0x29
 #define SIRF_GEODETIC_MSG_LEN 91
-
 
 enum SiRFparserStatus {
 	SIRF_START_SEQ_1,   //waiting for start sequence
@@ -88,7 +86,7 @@ struct geodetic_nav_data {
 
 inline uint16_t endian16_swap(uint16_t val);
 inline uint32_t endian32_swap(uint32_t val);
-void processPayload(char *payloadCopy, int len, long timestamp);
+static void processPayload(char *payloadCopy, int len, long timestamp);
 
 static struct SiRFparserStruct SiRFparser = {
 	.frameStatus = SIRF_START_SEQ_1,
@@ -164,7 +162,7 @@ void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes) {
 	} } printLog("\n\n"); //end of for(each byte) and switch(status) of received byte
 }
 
-void processPayload(char *payloadCopy, int len, long timestamp) {
+static void processPayload(char *payloadCopy, int len, long timestamp) {
 	unsigned char msgID = payloadCopy[0];
 	printLog("Received frame ID: %d of length: %d\n",msgID,len);
 	if(msgID == SIRF_GEODETIC_MSGID && len == SIRF_GEODETIC_MSG_LEN) { //we want to interpret only geodetic

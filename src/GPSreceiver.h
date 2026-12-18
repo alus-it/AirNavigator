@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 15/12/2026
+// Last change : 18/12/2026
 // Description : Reads from a NMEA serial device NMEA sentences and parse them
 //============================================================================
 
@@ -18,14 +18,15 @@
 
 #define MAX_NUM_SAT 24
 
-//FAA Mode Indicators
-#define FAA_ABSENT  0 //Previous version of NMEA 2.3 without FAA
-#define FAA_AUTO   65 //'A' Autonomous mode
-#define FAA_DIFF   68 //'D' Differential Mode
-#define FAA_ESTIM  69 //'E' Estimated (dead-reckoning) mode
-#define FAA_MANUAL 77 //'M' Manual Input Mode
-#define FAA_SIMUL  83 //'S' Simulated Mode
-#define FAA_NOTVAL 78 //'N' Data Not Valid
+enum FAAmodeIndicator {
+	FAA_ABSENT =  0, //Previous version of NMEA 2.3 without FAA
+	FAA_AUTO   = 65, //'A' Autonomous mode
+	FAA_DIFF   = 68, //'D' Differential Mode
+	FAA_ESTIM  = 69, //'E' Estimated (dead-reckoning) mode
+	FAA_MANUAL = 77, //'M' Manual Input Mode
+	FAA_SIMUL  = 83, //'S' Simulated Mode
+	FAA_NOTVAL = 78  //'N' Data Not Valid
+};
 
 enum qualityIndicators { //Quality indicators
 	Q_NO_FIX,   //fix not available,
@@ -53,7 +54,7 @@ enum indexSatData { //Indexes for satellite's data
 	SAT_SNR        //SNR in dB (00-99)
 };
 
-struct GPSdata {
+extern struct GPSdata {
 	float timestamp;                               //timestamp of the data in sec from the beginning of the day
 	double speedKmh,speedKnots;                    //ground speeds in Km/h and knots
 	double altMt,altFt;                            //altitudes in m and feet respect WGS84 as received by the GPS
@@ -77,9 +78,7 @@ struct GPSdata {
 	int beaconFrequency;                           //beacon frequency of GPS signal (not used)
 	int satellites[MAX_NUM_SAT][3];                //matrix of detected satellites
 	pthread_mutex_t mutex;                         //mutex for reading and writing GPS data in this struct
-};
-
-struct GPSdata gps;
+} gps;
 
 bool GPSreceiverStart(void);
 void GPSreceiverStop(void);

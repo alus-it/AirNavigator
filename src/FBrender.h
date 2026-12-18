@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 16/12/2026
+// Last change : 18/12/2026
 // Description : Header of FBrender.c the FrameBuffer renderer
 //============================================================================
 
@@ -15,11 +15,10 @@
 
 #include "Common.h"
 
-struct screenConfig {
+extern struct screenConfig {
 	int height,width; //size of screen in pixel
 } screen;
 
-inline unsigned short Color(int r, int g, int b);
 int FBrenderBpp(void);
 void FBrenderFlush(void);
 bool FBrenderOpen(void);

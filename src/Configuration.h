@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 14/12/2026
+// Last change : 18/12/2026
 // Description : Header of Config with the shared config data struct
 //============================================================================
 
@@ -52,7 +52,7 @@ struct colorConfig {
 	unsigned short buttonLabelDisabled;
 };
 
-struct configuration {
+extern struct configuration {
 	enum lengthMeasureUnit distUnit;
 	enum lengthMeasureUnit trackErrUnit;
 	enum speedMesureUnit speedUnit;
@@ -71,9 +71,7 @@ struct configuration {
 	char *tomtomModel; //model of the TomtTom device
 	char *serialNumber; //TomTom device serial number ID
 	struct colorConfig colorSchema;
-};
-
-struct configuration config;
+} config;
 
 void loadConfig(void);
 

@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 14/12/2026
+// Last change : 18/12/2026
 // Description : Collection of functions for air navigation calculation
 //============================================================================
 
@@ -24,20 +24,20 @@ const double SIXTYTH = 1.0 / 60;
 const int MILE_FT = 5280; //1 Mile = 5280 Ft (1760 Yards)
 
 // Internal AirCalc calculation constants
-const double TWO             = 2.0;
-const int    EARTH_RADIUS_KM = 6371;
-const double EARTH_RADIUS_MI = 3958.755865744;
-const int    EARTH_RADIUS_M  = 6371000;
-const double NM_KM           = 1.852;    //1 Knots = 1.852 Km/h
-const double NM_M            = 1852.0;   //1 NM = 1852 m
-const double MILE_KM         = 1.609344; //1 Mile = 1.609344 Km
-const double FT_M            = 0.3048;   //1 Ft = 0.3048 m
-const double FTMIN_MSEC      = 0.00508;  //1 Ft/min = 0.00508 m/s
-const double YARD_M          = 0.9144;   //1 yard = 0.9144 m (3 Ft)
-const double SEC_HOUR        = 1.0 / 3600.0;
-const double DEG2RAD         = M_PI / 180;
-const double RAD2DEG         = 180.0 / M_PI;
-const double RAD2NM          = (180.0 * 60) / M_PI;
+static const double TWO             = 2.0;
+static const int    EARTH_RADIUS_KM = 6371;
+static const double EARTH_RADIUS_MI = 3958.755865744;
+static const int    EARTH_RADIUS_M  = 6371000;
+static const double NM_KM           = 1.852;    //1 Knots = 1.852 Km/h
+static const double NM_M            = 1852.0;   //1 NM = 1852 m
+static const double MILE_KM         = 1.609344; //1 Mile = 1.609344 Km
+static const double FT_M            = 0.3048;   //1 Ft = 0.3048 m
+static const double FTMIN_MSEC      = 0.00508;  //1 Ft/min = 0.00508 m/s
+static const double YARD_M          = 0.9144;   //1 yard = 0.9144 m (3 Ft)
+static const double SEC_HOUR        = 1.0 / 3600.0;
+static const double DEG2RAD         = M_PI / 180;
+static const double RAD2DEG         = 180.0 / M_PI;
+static const double RAD2NM          = (180.0 * 60) / M_PI;
 
 double Km2Nm(const double valueKmh) {
 	return valueKmh/NM_KM;
@@ -272,17 +272,17 @@ double calcWindDirSpeed(const double crs, const double hd, const double tas, con
 	return absAngle(wd);
 }
 
-int calcHeadingGroundSpeed(const double crs, const double wd, const double tas, const double ws, double *hd, double *gs) {
+bool calcHeadingGroundSpeed(const double crs, const double wd, const double tas, const double ws, double *hd, double *gs) {
 	double diffAngle = wd-crs;
 	double swc = (ws/tas)*sin(diffAngle);
-	if(fabs(swc) > 1) return -1; //course cannot be flown! wind too strong
+	if(fabs(swc) > 1) return false; //course cannot be flown! wind too strong
 	else {
-      *hd = crs+asin(swc);
-      *hd = absAngle(*hd);
-      *gs = tas*sqrt(1-pow(swc,TWO))-ws*cos(diffAngle);
-      if(*gs < 0) return 0;  //course cannot be flown-- wind too strong
+		*hd = crs+asin(swc);
+		*hd = absAngle(*hd);
+		*gs = tas*sqrt(1-pow(swc,TWO))-ws*cos(diffAngle);
+		if(*gs < 0) return 0;  //course cannot be flown-- wind too strong
 	}
-	return 1;
+	return true;
 }
 
 double calcCourseGroundSpeed(const double hd, const double wd, const double tas, const double ws, double *gs) {

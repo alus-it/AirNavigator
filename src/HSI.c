@@ -66,17 +66,17 @@ struct HSIstruct {
 	int symTailD;
 };
 
-void HSIinitialize(void);
-int HSIround(double d);
-void rotatePoint(int mx, int my, int *px, int *py, double angle);
-void HSIdraw(double directionDeg, double courseDeg, double courseDeviationMt, bool force, bool onlyDirection, bool validCrossTrackError, double bearing);
-void drawCompass(int dir, bool drawPlaneSymbol);
-void drawLabels(int dir);
-void drawCDI(double direction, double course, double cdi, double bearing);
-void drawAirplaneSymbol(void);
-void displayTRKvalue(double track);
-void displayDTKandBRGvalues(double desiredTrack, double bearing);
-void diplayCDIvalue(double cdiMt);
+static void HSIinitialize(void);
+static int HSIround(double d);
+static void rotatePoint(int mx, int my, int *px, int *py, double angle);
+static void HSIdraw(double directionDeg, double courseDeg, double courseDeviationMt, bool force, bool onlyDirection, bool validCrossTrackError, double bearing);
+static void drawCompass(int dir, bool drawPlaneSymbol);
+static void drawLabels(int dir);
+static void drawCDI(double direction, double course, double cdi, double bearing);
+static void drawAirplaneSymbol(void);
+static void displayTRKvalue(double track);
+static void displayDTKandBRGvalues(double desiredTrack, double bearing);
+static void diplayCDIvalue(double cdiMt);
 
 static struct HSIstruct HSI = {
 	.cx = -1, //this means that it is still not initialized
@@ -90,7 +90,7 @@ static struct HSIstruct HSI = {
 	.smallCDIscale = 557 //Narrow (zoomed) CDI scale: 0.3 nautical miles (557 m)
 };
 
-void HSIinitialize() { //TODO: depending on the screen size calculate all dimensions
+static void HSIinitialize() { //TODO: depending on the screen size calculate all dimensions
 	HSI.cx = screen.height/2; //aligned on the left
 	HSI.cy = screen.height/2; //half height
 	HSI.re = HSI.cy-HSI.mark_start+1; //external radius
@@ -145,12 +145,12 @@ void HSIfirstTimeDraw(double direction, double course, double cdiMt, bool onlyDi
 	DrawTwoPointsLine(screen.height,6,screen.height,screen.height-6,config.colorSchema.altScale); //the line of the altitude scale
 }
 
-int HSIround(double d) {
+static int HSIround(double d) {
 	int n = (int)d;
 	return (d-(double)n) > 0.5 ? (int)(n+1) : (int)n;
 }
 
-void rotatePoint(int mx, int my, int *px, int *py, double angle) {
+static void rotatePoint(int mx, int my, int *px, int *py, double angle) {
 	double cos_theta = cos(angle); //convert the angle to a useful form
 	double sin_theta = sin(angle);
 	int x2 = round((*px-mx)*(cos_theta)-(*py-my)*(sin_theta)); // calc the transformation
@@ -159,7 +159,7 @@ void rotatePoint(int mx, int my, int *px, int *py, double angle) {
 	*py = y2+my;
 }
 
-void drawCompass(int dir, bool drawPlaneSymbol) { //works with direction as integer
+static void drawCompass(int dir, bool drawPlaneSymbol) { //works with direction as integer
 	HSI.previousDir = dir;
 	FillCircle(HSI.cx,HSI.cy,HSI.re,config.colorSchema.background); //clear all the compass
 	int pex,pey,pix,piy,indexCompass;
@@ -195,7 +195,7 @@ void drawCompass(int dir, bool drawPlaneSymbol) { //works with direction as inte
 	if(drawPlaneSymbol) drawAirplaneSymbol();
 }
 
-void drawLabels(int dir) { //also here direction as integer
+static void drawLabels(int dir) { //also here direction as integer
 	for(int i = 0,indexLabel = dir;i < 12;indexLabel += 30,i++) {
 		if(indexLabel > 359) indexLabel -= 360;
 		double angle = Deg2Rad(indexLabel);
@@ -206,7 +206,7 @@ void drawLabels(int dir) { //also here direction as integer
 	}
 }
 
-void drawCDI(double direction, double course, double cdi, double bearing) {
+static void drawCDI(double direction, double course, double cdi, double bearing) {
 	if(course < 0||course > 360) return;
 	HSI.actualCourse = course;
 	double angle = course-direction;
@@ -372,7 +372,7 @@ void drawCDI(double direction, double course, double cdi, double bearing) {
 	drawAirplaneSymbol();
 }
 
-void drawAirplaneSymbol(void) {
+static void drawAirplaneSymbol(void) {
 	DrawTwoPointsLine(HSI.symFuselageL,HSI.symFuselageU,HSI.symFuselageL,HSI.symFuselageD,config.colorSchema.airplaneSymbol); //From here draw the airplane symbol
 	DrawTwoPointsLine(HSI.cx,HSI.symFuselageU,HSI.cx,HSI.symFuselageD,config.colorSchema.airplaneSymbol);
 	DrawTwoPointsLine(HSI.symFuselageR,HSI.symFuselageU,HSI.symFuselageR,HSI.symFuselageD,config.colorSchema.airplaneSymbol);
@@ -384,17 +384,17 @@ void drawAirplaneSymbol(void) {
 	DrawTwoPointsLine(HSI.symTailL,HSI.symTailD,HSI.symTailR,HSI.symTailD,config.colorSchema.airplaneSymbol);
 }
 
-void displayTRKvalue(double track) {
+static void displayTRKvalue(double track) {
 	FBrenderBlitText(3,3,config.colorSchema.dirMarker,config.colorSchema.background,false,"TRK %03d",(int)round(track));
 }
 
-void displayDTKandBRGvalues(double desiredTrack, double bearing) {
+static void displayDTKandBRGvalues(double desiredTrack, double bearing) {
 	FBrenderBlitText(3,14,config.colorSchema.routeIndicator,config.colorSchema.background,false,"DTK %03d",(int)round(desiredTrack));
 	if(HSI.drawCDI) FBrenderBlitText(3,25,config.colorSchema.bearing,config.colorSchema.background,0,"BRG %03d",(int)round(bearing));
 	else FBrenderBlitText(3,25,config.colorSchema.bearing,config.colorSchema.background,0,"       ");
 }
 
-void diplayCDIvalue(double cdiMt) {
+static void diplayCDIvalue(double cdiMt) {
 	if(HSI.drawCDI) { //if we have a valid course deviation error
 		cdiMt = fabs(cdiMt);
 		switch(config.trackErrUnit) {
@@ -415,7 +415,7 @@ void diplayCDIvalue(double cdiMt) {
 	} else FBrenderBlitText(3,screen.height-9,config.colorSchema.cdi,config.colorSchema.background,false,"             ");
 }
 
-void HSIdraw(double direction, double course, double cdiMt, bool force, bool onlyDirection, bool validXTD, double bearing) {
+static void HSIdraw(double direction, double course, double cdiMt, bool force, bool onlyDirection, bool validXTD, double bearing) {
 	if(direction < 0||direction > 360) return;
 	int dir = 360-HSIround(direction);
 	HSI.actualDir = direction;

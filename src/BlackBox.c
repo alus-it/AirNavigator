@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 16/12/2026
+// Last change : 18/12/2026
 // Description : Produces tracelogFiles as XML GPX files
 //============================================================================
 
@@ -18,7 +18,7 @@
 #include "Configuration.h"
 #include "AirCalc.h"
 
-#define MIN_DIST 0.00000109872 // 7 m in Rad
+static const double MIN_DIST = 0.00000109872; // 7 m in Rad
 
 enum blackBoxStatus {
 	BBS_NOT_SET,
@@ -39,8 +39,8 @@ struct BlackBoxStruct {
 	enum blackBoxStatus status;
 };
 
-bool openRecordingFile(void);
-void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec);
+static bool openRecordingFile(void);
+static void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec);
 
 static struct BlackBoxStruct BlackBox = {
 	.filename = NULL,
@@ -71,7 +71,7 @@ void BlackBoxStart(void) {
 	BlackBox.status = BBS_WAIT_FIX;
 }
 
-bool openRecordingFile(void) {
+static bool openRecordingFile(void) {
 	char *path;
 	asprintf(&path,"%sTracks/%s",BASE_PATH,BlackBox.filename);
 	BlackBox.tracklogFile = fopen(path,"w");
@@ -111,7 +111,7 @@ bool BlackBoxIsPaused(void) {
 	return(BlackBox.status == BBS_PAUSED);
 }
 
-void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec) {
+static void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec) {
 	BlackBox.trackPointCounter++;
 	BlackBox.lastlat = lat;
 	BlackBox.lastlon = lon;

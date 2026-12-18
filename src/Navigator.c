@@ -25,19 +25,19 @@
 #include "Ephemerides.h"
 
 typedef struct wp {
-	int seqNo;            //sequence number
-	char *name;           //name of the WP
-	double latitude;      //rad
-	double longitude;     //rad
-	double altitude;      //meters
-	double dist;          //distance to to this WP in rad
-	double initialCourse; //initial true course to to this WP in rad
-	double finalCourse;   //final true course to this WP in rad
-	double bisector1;     //bisector in rad between this leg and the next
-	double bisector2;     //opposite bisector to bisector1 in rad
-	double arrTimestamp;  //arrival to this WP timestamp in seconds (from h 0:00)
-	struct wp *prev;      //Pointer to the previous waypoint in the list
-	struct wp *next;      //Pointer to the next waypoint in the list
+	int seqNo;            // sequence number
+	char *name;           // name of the WP
+	double latitude;      // rad
+	double longitude;     // rad
+	double altitude;      // meters
+	double dist;          // distance to to this WP in rad
+	double initialCourse; // initial true course to to this WP in rad
+	double finalCourse;   // final true course to this WP in rad
+	double bisector1;     // bisector in rad between this leg and the next
+	double bisector2;     // opposite bisector to bisector1 in rad
+	double arrTimestamp;  // arrival to this WP timestamp in seconds (from h 0:00)
+	struct wp *prev;      // Pointer to the previous waypoint in the list
+	struct wp *next;      // Pointer to the next waypoint in the list
 } *wayPoint;
 
 struct NavigatorStruct {
@@ -54,10 +54,10 @@ struct NavigatorStruct {
 	double TotRemainDist,TotAverageSpeed,TotArrivalTime;
 };
 
-void NavConfigure(void);
-short NavCalculateRoute(bool addReversedRoute);
-void NavFindNextWP(double lat, double lon);
-void updateDtgEteEtaAs(double atd, float timestamp, double remainDist);
+static void NavConfigure(void);
+static short NavCalculateRoute(bool addReversedRoute);
+static void NavFindNextWP(double lat, double lon);
+static void updateDtgEteEtaAs(double atd, float timestamp, double remainDist);
 
 static struct NavigatorStruct Navigator = {
 	.status = NAV_STATUS_NOT_INIT,
@@ -69,7 +69,7 @@ static struct NavigatorStruct Navigator = {
 	.trackErr = 0
 };
 
-void NavConfigure(void) {
+static void NavConfigure(void) {
 	int oldStatus = Navigator.status;
 	Navigator.status = NAV_STATUS_NAV_BUSY;
 	Navigator.prevWpAvgSpeed = config.cruiseSpeed;
@@ -78,7 +78,7 @@ void NavConfigure(void) {
 	else Navigator.status = oldStatus;
 }
 
-short NavCalculateRoute(bool addReversedRoute) {
+static short NavCalculateRoute(bool addReversedRoute) {
 	if(Navigator.routeLogPath == NULL) return -6;
 	if(Navigator.status == NAV_STATUS_NO_ROUTE_SET) Navigator.status = NAV_STATUS_NAV_BUSY;
 	else if(Navigator.status != NAV_STATUS_NAV_BUSY) return -1;
@@ -320,7 +320,7 @@ void NavClose(void) {
 	Navigator.status = NAV_STATUS_NOT_INIT;
 }
 
-void NavFindNextWP(double lat, double lon) {
+static void NavFindNextWP(double lat, double lon) {
 	if(Navigator.status != NAV_STATUS_TO_START_NAV && Navigator.status != NAV_STATUS_WAIT_FIX) return;
 	if(Navigator.numWayPoints == 1) {
 		Navigator.currWP = Navigator.dest;
@@ -385,7 +385,7 @@ void NavStartNavigation() {
 	pthread_mutex_unlock(&gps.mutex);
 }
 
-void updateDtgEteEtaAs(double atd, float timestamp, double remainDist) {
+static void updateDtgEteEtaAs(double atd, float timestamp, double remainDist) {
 	if(timestamp > Navigator.currWP-> prev-> arrTimestamp) { //to avoid infinite, null or negative speed and time
 		Navigator.WPreaminDist = Rad2Km(remainDist); //Km
 		if(atd >= 0) {

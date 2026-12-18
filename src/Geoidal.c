@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 10/2/2013
+// Last change : 18/12/2026
 // Description : Estimates geoidal separation from WGS86 to main sea level
 //============================================================================
 
@@ -21,10 +21,11 @@
 #define EGM96_W 180
 #define EGM96SIZE EGM96_W * EGM96_H //16200
 
-double interpolation2d(double x, double y, double z11, double z12, double z21, double z22);
-double getEGM96data(int x, int y);
+static double interpolation2d(double x, double y, double z11, double z12, double z21, double z22);
+static double getEGM96data(int x, int y);
+static double WGS84toMSLdelta(double lat, double lon);
 
-const short geoid_data[GEOID_H][GEOID_W] = { //From: www.gliding.ch/manuels/flarm_obstacle_v3.00_en.pdf Source: US NIMA Technical Report ref: DMA TR 8350.2 Table 6.1
+static const short geoid_data[GEOID_H][GEOID_W] = { //From: www.gliding.ch/manuels/flarm_obstacle_v3.00_en.pdf Source: US NIMA Technical Report ref: DMA TR 8350.2 Table 6.1
 /*       -180,-170,...                                                            ,0,                                 ...,180   */
 /*-90 */{ -30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30, -30,-30,-30,-30,-30,-30,-30,-30,-30,-30,-30}, //0
 /*-80 */{ -53,-54,-55,-52,-48,-42,-38,-38,-29,-26,-26,-24,-23,-21,-19,-16,-12, -8, -4, -1,  1,  4,  4,  6,  5,  4,   2, -6,-15,-24,-33,-40,-48,-50,-53,-52,-53}, //1
@@ -46,13 +47,13 @@ const short geoid_data[GEOID_H][GEOID_W] = { //From: www.gliding.ch/manuels/flar
 /* 80 */{   3,  1, -2, -3, -3, -3, -1,  3,  1,  5,  9, 11, 19, 27, 31, 34, 33, 34, 33, 34, 28, 23, 17, 13,  9,  4,   4,  1, -2, -2,  0,  2,  3,  2,  1,  1,  3}, //17
 /* 90 */{  13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13,  13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13}};//18
 
-unsigned char* egm96data = NULL;
+static unsigned char* egm96data = NULL;
 
-double interpolation2d(double x, double y, double z11, double z12, double z21, double z22) {
+static double interpolation2d(double x, double y, double z11, double z12, double z21, double z22) {
 	return (z22*y*x+z12*(1-y)*x+z21*y*(1-x)+z11*(1-y)*(1-x)); //x and y must be between 0 and 1
 }
 
-double wgs84_to_msl_delta(double lat, double lon) { //It uses the data hard-coded in the table
+static double WGS84toMSLdelta(double lat, double lon) { //It uses the data hard-coded in the table
 	int lati = (int)((90+lat)/10);
 	int loni = (int)((180+lon)/10);
 	if(lati > GEOID_H || loni > GEOID_W || lati < 0 || loni < 0) return 0;
@@ -110,12 +111,12 @@ void GeoidalClose() {
 	}
 }
 
-double getEGM96data(int x, int y) {
+static double getEGM96data(int x, int y) {
 	return (double)(egm96data[x+y*EGM96_W])-127;
 }
 
 double GeoidalGetSeparation(double lat, double lon) { //It uses the data from the EGM96 file
-	if(egm96data == NULL) return wgs84_to_msl_delta(lat,lon); //If EGM96 data not available use the hard-coded data
+	if(egm96data == NULL) return WGS84toMSLdelta(lat,lon); //If EGM96 data not available use the hard-coded data
 	double y = (90.0-lat)/2.0;
 	int ilat = (int)y;
 	if(lon < 0) lon += 360.0;

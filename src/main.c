@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 16/12/2026
+// Last change : 18/12/2026
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
@@ -43,8 +43,8 @@ struct mainStruct {
 	unsigned short bottomBarMsgColor; //Color of text confirmation message
 };
 
-void releaseAll(void);
-void showMessage(unsigned short color, bool logMessage, const char *args, ...);
+static void releaseAll(void);
+static void showMessage(unsigned short color, bool logMessage, const char *args, ...);
 
 static struct mainStruct mainData = {
 	.status = MAIN_NOT_INIT,
@@ -280,7 +280,7 @@ int main(int argc, char** argv) {
 	exit(EXIT_SUCCESS);
 }
 
-void releaseAll(void) {
+static void releaseAll(void) {
 	TSreaderClose();
 	FBrenderClose();
 	closeLog();
@@ -291,7 +291,7 @@ enum mainStatus getMainStatus(void) {
 	return mainData.status;
 }
 
-void showMessage(unsigned short color, bool logMessage, const char *args, ...) {
+static void showMessage(unsigned short color, bool logMessage, const char *args, ...) {
 	if(args == NULL) return;
 	if(mainData.bottomBarMsg != NULL) {
 		free(mainData.bottomBarMsg);

@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 15/12/2026
+// Last change : 18/12/2026
 // Description : Touch screen reader
 //============================================================================
 
@@ -37,9 +37,9 @@ struct TSreaderStruct {
 
 static bool TSreaderIsReading(void);
 static bool setTSreaderReading(bool reading);
-void TSreaderRelease(void);
-bool initializeTSreader(void);
-void* runTSreader(void *arg);
+static void TSreaderRelease(void);
+static bool initializeTSreader(void);
+static void* run(void *arg);
 
 static struct TSreaderStruct TSreader = {
 	.reading = false,
@@ -74,7 +74,7 @@ static bool setTSreaderReading(bool reading) {
 	return true;
 }
 
-void TSreaderRelease(void) {
+static void TSreaderRelease(void) {
 	if(TSreader.touchSignalCreated) {
 		if(pthread_cond_destroy(&TSreader.lastTouchSignal) == 0) TSreader.touchSignalCreated = false;
 		else printLog("TSreader: ERROR unable to destroy touch condition variable.\n");
@@ -89,7 +89,7 @@ void TSreaderRelease(void) {
 	setTSreaderReading(false);
 }
 
-bool initializeTSreader(void) {
+static bool initializeTSreader(void) {
 	if(pthread_mutex_init(&TSreader.lastTouchMutex,NULL) != 0) {
 		printLog("TSreader: ERROR while initializing touch mutex.\n");
 		return false;
@@ -115,8 +115,8 @@ bool initializeTSreader(void) {
 	return true;
 }
 
-void* runTSreader(void *arg) { //This is the thread listening for input on the touch screen
-	(void)arg;
+static void* run(void *arg) { //This is the thread listening for input on the touch screen
+	//(void)arg;
 	fd_set fdset;
 	int maxfd = TSreader.tsfd+1;
 	int read_len;
@@ -176,7 +176,7 @@ bool TSreaderStart() {
 		}
 		TSreader.touchPending = false;
 		if(!setTSreaderReading(true)) return false;
-		if(pthread_create(&TSreader.thread,NULL,runTSreader,NULL)) {
+		if(pthread_create(&TSreader.thread,NULL,run,NULL)) {
 			setTSreaderReading(false);
 			printLog("TSreader: ERROR unable to create the reading thread.\n");
 			TSreaderRelease();
@@ -241,5 +241,4 @@ short checkBattery(short *batVolt, short *refVolt, short *chargeCurr) {
 	}
 	return 1;
 }
-
 */

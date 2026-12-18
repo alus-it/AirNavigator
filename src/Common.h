@@ -16,7 +16,6 @@
 #define BASE_PATH "/mnt/sdcard/AirNavigator/"
 
 typedef char bool;
-
 enum boolean { false, true };
 
 enum mainStatus {
