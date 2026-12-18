@@ -71,7 +71,7 @@ static double WGS84toMSLdelta(double lat, double lon) { //It uses the data hard-
 bool GeoidalOpen() {
 	if(egm96data != NULL) return true; //The data seems already loaded do nothing
 	FILE *egm96dataFile = NULL;
-	char *egmPath;
+	char* egmPath;
 	asprintf(&egmPath,"%segm96s.dem",BASE_PATH);
 	egm96dataFile = fopen(egmPath,"rb");
 	free(egmPath);

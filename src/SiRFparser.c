@@ -86,7 +86,7 @@ struct geodetic_nav_data {
 
 inline uint16_t endian16_swap(uint16_t val);
 inline uint32_t endian32_swap(uint32_t val);
-static void processPayload(char *payloadCopy, int len, long timestamp);
+static void processPayload(char* payloadCopy, int len, long timestamp);
 
 static struct SiRFparserStruct SiRFparser = {
 	.frameStatus = SIRF_START_SEQ_1,
@@ -98,7 +98,7 @@ static struct SiRFparserStruct SiRFparser = {
 };
 
 
-void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes) {
+void SiRFparserProcessBuffer(const unsigned char* buf, long timestamp, int redBytes) {
 	for(int i = 0;i < redBytes;i++) {
 		printLog("%02X ",buf[i]); //////////////DEBUG
 
@@ -147,7 +147,7 @@ void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes) {
 				int j, calcChecksum = 0;
 				for(j = 0;j < SiRFparser.payloadLength;j++) calcChecksum = (calcChecksum+SiRFparser.payload[j])&0x7FFF;
 				if(calcChecksum == SiRFparser.checksum) { //CRC check
-					char *payloadCopy = malloc(SiRFparser.payloadLength);
+					char* payloadCopy = malloc(SiRFparser.payloadLength);
 					if(payloadCopy != NULL) {
 						memcpy(payloadCopy,SiRFparser.payload,SiRFparser.payloadLength);
 						processPayload(payloadCopy,SiRFparser.payloadLength,timestamp);
@@ -162,14 +162,14 @@ void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes) {
 	} } printLog("\n\n"); //end of for(each byte) and switch(status) of received byte
 }
 
-static void processPayload(char *payloadCopy, int len, long timestamp) {
+static void processPayload(char* payloadCopy, int len, long timestamp) {
 	unsigned char msgID = payloadCopy[0];
 	printLog("Received frame ID: %d of length: %d\n",msgID,len);
 	if(msgID == SIRF_GEODETIC_MSGID && len == SIRF_GEODETIC_MSG_LEN) { //we want to interpret only geodetic
 //TODO: put the data in the right place: in the gps struct of GPSreceiver
 //		time_t curr_time,gps_time;
 //		struct timeval new_time;
-//		//char * saved_tz=NULL;
+//		//char*  saved_tz=NULL;
 //		struct geodetic_nav_data * msg=(struct geodetic_nav_data *)payloadCopy;
 //		lat_deg=((int32_t)endian32_swap(msg->latitude))/10000000;
 //		lat_mins=((endian32_swap(msg->latitude)*60)/10000000)%60;

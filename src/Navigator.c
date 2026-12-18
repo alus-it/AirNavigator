@@ -26,7 +26,7 @@
 
 typedef struct wp {
 	int seqNo;            // sequence number
-	char *name;           // name of the WP
+	char* name;           // name of the WP
 	double latitude;      // rad
 	double longitude;     // rad
 	double altitude;      // meters
@@ -47,8 +47,8 @@ struct NavigatorStruct {
 	double totalDistKm, prevWPsTotDist; //Km
 	double prevWpAvgSpeed, prevTotAvgSpeed; //Km/h
 	wayPoint dept, currWP, dest;
-	char *routeLogPath;
-	FILE *routeLog;
+	char* routeLogPath;
+	FILE* routeLog;
 	double atd, trackErr, bearing;
 	double WPreaminDist,WPaverageSpeed,WPremaingTime;
 	double TotRemainDist,TotAverageSpeed,TotArrivalTime;
@@ -236,7 +236,7 @@ int NavLoadFlightPlan(char* GPXfile) {
 	return wpcounter;
 }
 
-bool NavAddWayPoint(double latWP, double lonWP, double altWPmt, char *WPname) {
+bool NavAddWayPoint(double latWP, double lonWP, double altWPmt, const char* WPname) {
 	if(Navigator.status != NAV_STATUS_NO_ROUTE_SET) return false;
 	wayPoint newWP;
 	newWP = (wayPoint)malloc(sizeof(struct wp));

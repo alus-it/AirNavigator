@@ -29,7 +29,7 @@ enum navigatorStatus {
 };
 
 int NavLoadFlightPlan(char* GPXfile);
-bool NavAddWayPoint(double latWP, double lonWP, double altWP, char *WPname);
+bool NavAddWayPoint(double latWP, double lonWP, double altWP, const char* WPname);
 void NavRedrawNavInfo(void);
 void NavRedrawEphemeridalInfo(void);
 void NavClearRoute(void);

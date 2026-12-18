@@ -221,8 +221,8 @@ static void* run(void *ptr) { //listening function, it will be ran in a separate
 		tcsetattr(fd,TCSANOW,&newtio); // Set the new options for the port...
 		tcflush(fd,TCIFLUSH);
 		#endif
-		static unsigned char *buf = NULL; //read buffer
-		buf = (unsigned char *) malloc(NMEA_BUFFER_SIZE*sizeof(unsigned char));
+		static unsigned char* buf = NULL; //read buffer
+		buf = (unsigned char*) malloc(NMEA_BUFFER_SIZE*sizeof(unsigned char));
 		if(buf != NULL) {
 			int maxfd = fd+1;
 			fd_set readfs;

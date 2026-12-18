@@ -25,8 +25,15 @@
 #include "HSI.h"
 #include "Geoidal.h"
 
-#define MAX_FIELDS 30
-#define MAX_FIELD_LENGTH 25
+// External constants
+const unsigned long NMEA_BUFFER_SIZE = 4096*6;
+
+// Internal constants
+enum {
+	MAX_SENTENCE_LENGTH = 255,
+	MAX_FIELDS = 30,
+	MAX_FIELD_LENGTH = 25
+};
 
 struct NMEAparserStruct {
 	float altTimestamp, dirTimestamp, newerTimestamp, rcvdTimestamp;
@@ -51,14 +58,14 @@ static unsigned int getCRCintValue(void);
 static bool updateAltitude(float newAltitude, char altUnit, float timestamp);
 static void updateDirection(float newTrueTrack, float magneticVar, bool isVarToEast, float timestamp);
 static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE, bool dateChaged);
-static bool parseTime(char* field, int* timeHour, int* timeMin, float* timeSec);
-static bool parseDate(char* field, int* dd, int* mm, int* yy);
-static bool parseLatitude(char* firstField, char* secondField, int* latDeg, float* latMin, bool* latNorth);
-static bool parseLongitude(char* firstField, char* secondField, int* lonDeg, float* lonMin, bool* lonEast);
-static bool parseValid(char* field, bool* isValid);
-static bool parseEastWest(char* field, bool* isEast);
-static bool parseInteger(char* field, int* value);
-static bool parseFloat(char* field, float* value);
+static bool parseTime(const char* field, int* timeHour, int* timeMin, float* timeSec);
+static bool parseDate(const char* field, int* dd, int* mm, int* yy);
+static bool parseLatitude(const char* firstField, const char* secondField, int* latDeg, float* latMin, bool* latNorth);
+static bool parseLongitude(const char* firstField, const char* secondField, int* lonDeg, float* lonMin, bool* lonEast);
+static bool parseValid(const char* field, bool* isValid);
+static bool parseEastWest(const char* field, bool* isEast);
+static bool parseInteger(const char* field, int* value);
+static bool parseFloat(const char* field, float* value);
 
 static struct NMEAparserStruct NMEAparser = {
 	.altTimestamp = 0,
@@ -76,7 +83,7 @@ static struct NMEAparserStruct NMEAparser = {
 	.fieldId = 0
 };
 
-void NMEAparserProcessBuffer(unsigned char *buf, int redBytes) {
+void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
 	for(int i = 0;i < redBytes;i++) switch(buf[i]) {
 		case '$':
 			NMEAparser.rcvdBytesOfSentence = 1;
@@ -312,18 +319,18 @@ static void updateDirection(float newTrueTrack, float magneticVar, bool isVarToE
 	NMEAparser.dirTimestamp = timestamp;
 }
 
-static bool parseTime(char* field, int* timeHour, int* timeMin, float* timeSec) {
+static bool parseTime(const char* field, int* timeHour, int* timeMin, float* timeSec) {
 	if(field[0] == '\0') return false;
 	return (sscanf(field,"%2d%2d%f",timeHour,timeMin,timeSec) == 3); //Hour, Minute, second hhmmss.sss
 }
 
-static bool parseDate(char* field, int* dd, int* mm, int* yy) {
+static bool parseDate(const char* field, int* dd, int* mm, int* yy) {
 	if(field[0] == '\0') return false;
 	if(sscanf(field,"%2d%2d%d",dd,mm,yy) != 3) return false; //Date ddmmyy
 	return (*dd > 0 && *mm > 0);
 }
 
-static bool parseLatitude(char* firstField, char* secondField, int* latDeg, float* latMin, bool* latNorth) {
+static bool parseLatitude(const char* firstField, const char* secondField, int* latDeg, float* latMin, bool* latNorth) {
 	if(firstField[0] == '\0' || secondField[0] == '\0') return false;
 	if(sscanf(firstField,"%2d%f",latDeg,latMin) != 2) return false; //Latitude ddmm.mm
 	if (*latDeg < 0 || *latDeg > 90 || *latMin < 0 || *latMin >= 60) return false;
@@ -339,14 +346,14 @@ static bool parseLatitude(char* firstField, char* secondField, int* latDeg, floa
 	}
 }
 
-static bool parseLongitude(char* firstField, char* secondField, int* lonDeg, float* lonMin, bool* lonEast) {
+static bool parseLongitude(const char* firstField, const char* secondField, int* lonDeg, float* lonMin, bool* lonEast) {
 	if(firstField[0] == '\0' || secondField[0] == '\0') return false;
 	if(sscanf(firstField,"%3d%f",lonDeg,lonMin) != 2) return false; //Longitude dddmm.mm
 	if (*lonDeg < 0 || *lonDeg > 180 || *lonMin < 0 || *lonMin > 60) return false;
 	return parseEastWest(secondField,lonEast);
 }
 
-static bool parseValid(char* field, bool* isValid) {
+static bool parseValid(const char* field, bool* isValid) {
 	switch(field[0]) {
 		case 'A':
 			*isValid = true;
@@ -359,7 +366,7 @@ static bool parseValid(char* field, bool* isValid) {
 	}
 }
 
-static bool parseEastWest(char* field, bool* isEast) {
+static bool parseEastWest(const char* field, bool* isEast) {
 	switch(field[0]) { //East or West
 		case 'E':
 			*isEast = true;
@@ -372,12 +379,12 @@ static bool parseEastWest(char* field, bool* isEast) {
 	}
 }
 
-static bool parseInteger(char* field, int* value) {
+static bool parseInteger(const char* field, int* value) {
 	if(field[0] == '\0') return false;
 	return (sscanf(field,"%d",value) == 1);
 }
 
-static bool parseFloat(char* field, float* value) {
+static bool parseFloat(const char* field, float* value) {
 	if(field[0] == '\0') return false;
 	return (sscanf(field,"%f",value) == 1);
 }

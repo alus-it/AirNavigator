@@ -32,19 +32,19 @@
 
 typedef struct fileName {
 	int seqNo;             //sequence number
-	char *name;            //name of the file
+	char* name;            //name of the file
 	struct fileName *prev; //Pointer to the previous filename in the list
 	struct fileName *next; //Pointer to the next filename in the list
 } *fileEntry;
 
 struct mainStruct {
 	enum mainStatus status;           //Main status, it is the screen shown: main menu, HSI or select GPX file
-	char *bottomBarMsg;               //Text confirmation message shown at the bottom of main menu
+	char* bottomBarMsg;               //Text confirmation message shown at the bottom of main menu
 	unsigned short bottomBarMsgColor; //Color of text confirmation message
 };
 
 static void releaseAll(void);
-static void showMessage(unsigned short color, bool logMessage, const char *args, ...);
+static void showMessage(unsigned short color, bool logMessage, const char* args, ...);
 
 static struct mainStruct mainData = {
 	.status = MAIN_NOT_INIT,
@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
 	fd = fopen("/proc/barcelona/modelname","r"); //Read TomTom model
 	if(fd != NULL) {
 		char buf[30];
-		char *ret = fgets(buf,29,fd);
+		char* ret = fgets(buf,29,fd);
 		if(ret == buf) {
 			if(buf[strlen(buf)-1] == '\n') buf[strlen(buf)-1] = '\0';
 			config.tomtomModel = strdup(buf);
@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
 	fd = fopen("/mnt/flash/sysfile/id","r"); //Read device serial number
 	if(fd != NULL) {
 		char buf[30];
-		char *ret = fgets(buf,29,fd);
+		char* ret = fgets(buf,29,fd);
 		if(ret == buf) {
 			config.serialNumber = strdup(buf);
 			printLog("TomTom device serial number ID: %s\n",config.serialNumber);
@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
 	fileEntry fileList = NULL, currFile = NULL; //the list of the found GPX flight plans and the pointer to the current one
 	int numGPXfiles = 0;
 	struct dirent *entry = NULL;
-	char *routesPath; //... prepare the list of available flight plans found in the routes folder
+	char* routesPath; //... prepare the list of available flight plans found in the routes folder
 	asprintf(&routesPath,"%sRoutes",BASE_PATH);
 	DIR *dir = opendir(routesPath);
 	free(routesPath);
@@ -142,7 +142,7 @@ int main(int argc, char** argv) {
 	//TODO: if GPS failed to start many buttons should be disabled...
 	bool doExit = false;
 	TS_EVENT lastTouch; //data of the last event from the touch screen
-	char *toLoad = NULL; //the path to the chosen GPX file to be loaded
+	char* toLoad = NULL; //the path to the chosen GPX file to be loaded
 	int numWPloaded = 0; //the number of waypoints loaded from the selected flight plan
 	while(!doExit) { //Main loop
 		FBrenderClear(0,screen.height,config.colorSchema.background);
@@ -291,7 +291,7 @@ enum mainStatus getMainStatus(void) {
 	return mainData.status;
 }
 
-static void showMessage(unsigned short color, bool logMessage, const char *args, ...) {
+static void showMessage(unsigned short color, bool logMessage, const char* args, ...) {
 	if(args == NULL) return;
 	if(mainData.bottomBarMsg != NULL) {
 		free(mainData.bottomBarMsg);
@@ -303,4 +303,5 @@ static void showMessage(unsigned short color, bool logMessage, const char *args,
 		mainData.bottomBarMsgColor = color;
 		if(logMessage) printLog("%s\n",mainData.bottomBarMsg);
 	}
+	va_end(arg);
 }

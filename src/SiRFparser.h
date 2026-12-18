@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 25/11/2013
+// Last change : 18/12/2026
 // Description : Parses SiRF messages from a GPS device
 //============================================================================
 
@@ -15,6 +15,6 @@
 
 #define SIRF_BUFFER_SIZE        1034
 
-void SiRFparserProcessBuffer(unsigned char *buf, long timestamp, int redBytes);
+void SiRFparserProcessBuffer(const unsigned char* buf, long timestamp, int redBytes);
 
 #endif

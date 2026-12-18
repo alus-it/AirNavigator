@@ -19,7 +19,7 @@
 #include "Configuration.h"
 
 struct HSIstruct {
-	const char *label[12];
+	const char* label[12];
 	const int labelHalfWidth[12];
 	const int labelHalfHeight;
 	int cx,cy; //center

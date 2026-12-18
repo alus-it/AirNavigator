@@ -65,11 +65,11 @@ extern struct configuration {
 	int timeZone; //local time offset from UTC time in hours
 	double recordTimeInterval; //sec
 	double recordMinDist; //meters
-	char *GPSdevName;
+	char* GPSdevName;
 	long GPSbaudRate;
 	short GPSdataBits, GPSstopBits, GPSparity;
-	char *tomtomModel; //model of the TomtTom device
-	char *serialNumber; //TomTom device serial number ID
+	char* tomtomModel; //model of the TomtTom device
+	char* serialNumber; //TomTom device serial number ID
 	struct colorConfig colorSchema;
 } config;
 
