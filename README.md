@@ -6,9 +6,9 @@ This is an open source HSI navigation application for TomTom devices.
 For more information about this project: https://www.alus.it/airnavigator  
 
 This is the README file for developers.  
-The README file for final users is located here: [release/README.txt](release/README.txt)  
+The [readme file for final users](release/README.txt) is located in the release folder.  
 
-This project should be considered today more as an example of C code for Linux embedded devices  
+Note: This project should be considered today more as an example of aeronautical navigation written in C for Linux embedded devices.  
 
 
 Preparing the development environment
@@ -48,8 +48,8 @@ The make process will produce automatically the two distributions zip files.
 And with:  
   `$ make upload`  
 
-The make process will copy just the AirNavigator executable to your TomTom connected via USB.  
-In this case the TomTom disk should be mounted under: /media/INTERNAL/  
+The make process will update only the AirNavigator executable on your TomTom connected via USB; so the application must be, the first time, installed as described in the [release readme file](release/README.txt).  
+In this case the TomTom disk is expected to be mounted under: /media/your_username/TOMTOM/  
 
 
 Contacts
