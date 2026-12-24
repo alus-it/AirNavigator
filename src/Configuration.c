@@ -28,7 +28,7 @@ struct configuration config = { //Default configuration values
 	.takeOffdiffAlt = 60, //meter
 	.trackErrorTolerance = 5,
 	.deptDistTolerance = 1000, //meter
-	.sunZenith = 1.675516082, //Civil Sun Zenith: 96 deg = 1.675516082 rad
+	.sunZenith = 96, //Civil Sun Zenith: 96 deg
 	.timeZone = 1, //+1 hour for most of Europe
 	.recordTimeInterval = 5, //sec
 	.recordMinDist = 10, //meters
@@ -164,7 +164,7 @@ void loadConfig(void) { //Load configuration
 					attr = roxml_get_attr(detail,"angle",0);
 					if(attr != NULL) {
 						text = roxml_get_content(attr,NULL,0,NULL);
-						config.sunZenith = Deg2Rad(atof(text)); //rad
+						config.sunZenith = atof(text); //deg
 					}
 				} else printLog("WARNING: no sun zenith found, using default value.\n");
 				detail = roxml_get_chld(part,"timeZone",0);
