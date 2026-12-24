@@ -33,6 +33,14 @@ In order to compile C programs to ARM executables through a Linux PC, follow the
   `export PATH=$PATH:/usr/local/cross/gcc-3.3.4_glibc-2.3.2/bin`  
 7. The cross compiler is now ready!
 
+Using Visual Studio Code
+========================
+
+Open the repository root folder in Visual Studio Code and install the recommended
+C/C++ extension when prompted. The workspace is configured to use the ARM
+cross-compiler and the project's include directories for IntelliSense. Run the
+default build task with `Ctrl+Shift+B` to build using the Makefile.
+
 
 Compiling AirNavigator
 ======================

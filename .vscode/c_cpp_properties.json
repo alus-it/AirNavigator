@@ -1,0 +1,33 @@
+{
+    "configurations": [
+        {
+            "name": "Linux ARM",
+            "compilerPath": "/usr/local/cross/gcc-3.3.4_glibc-2.3.2/bin/arm-linux-gcc",
+            "compilerArgs": [
+                "-mcpu=arm920t"
+            ],
+            "intelliSenseMode": "linux-gcc-arm",
+            "cStandard": "gnu99",
+            "cppStandard": "gnu++14",
+            "defines": [
+                "_GNU_SOURCE"
+            ],
+            "includePath": [
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/include",
+                "${workspaceFolder}/libs",
+                "${workspaceFolder}/libs/libroxml"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/src",
+                    "${workspaceFolder}/include",
+                    "${workspaceFolder}/libs",
+                    "${workspaceFolder}/libs/libroxml"
+                ],
+                "limitSymbolsToIncludedHeaders": false
+            }
+        }
+    ],
+    "version": 4
+}
