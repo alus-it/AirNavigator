@@ -410,7 +410,6 @@ static void diplayCDIvalue(double cdiMt) {
 			default:
 				if(cdiMt >= 1000) FBrenderBlitText(3,screen.height-10,config.colorSchema.cdi,config.colorSchema.background,false,"XTK %6.2f Km",cdiMt/1000); //Display in Km
 				else FBrenderBlitText(3,screen.height-10,config.colorSchema.cdi,config.colorSchema.background,false,"XTK %5.0fm   ",cdiMt);
-				/* no break */
 		}
 	} else FBrenderBlitText(3,screen.height-9,config.colorSchema.cdi,config.colorSchema.background,false,"             ");
 }

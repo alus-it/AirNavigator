@@ -525,7 +525,6 @@ void PrintSpeed(double speedKmh, double speedKnots) {
 			case KMH:
 			default:
 				FBrenderBlitText(screen.height+28,32,config.colorSchema.text,config.colorSchema.background,false,"GS: %7.2f Km/h ",speedKmh);
-				/* no break */
 		}
 	} else switch(config.speedUnit) {
 		case KNOTS:
@@ -537,7 +536,6 @@ void PrintSpeed(double speedKmh, double speedKnots) {
 		case KMH:
 		default:
 			FBrenderBlitText(screen.height+28,32,config.colorSchema.text,config.colorSchema.background,false,"%.0f Km/h ",speedKmh);
-			/* no break */
 	}
 }
 
@@ -579,7 +577,6 @@ void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours
 			case KM:
 			default:
 				FBrenderBlitText(screen.height+28,72,config.colorSchema.text,config.colorSchema.background,false,"DTG: %7.3f Km    ",distKm);
-				/* no break */
 		}
 		if(averageSpeedKmh > 0) switch(config.speedUnit) {
 			case KNOTS:
@@ -591,7 +588,6 @@ void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours
 			case KMH:
 			default:
 				FBrenderBlitText(screen.height+28,92,config.colorSchema.text,config.colorSchema.background,false,"AS: %5.1f Km/h    ",averageSpeedKmh);
-				/* no break */
 		}
 	} else switch(config.distUnit) { //Distance To Go
 			case NM:
@@ -603,7 +599,6 @@ void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours
 			case KM:
 			default:
 				FBrenderBlitText(screen.height+28,72,config.colorSchema.text,config.colorSchema.background,false,"%.2f Km    ",distKm);
-				/* no break */
 	}
 	if(hours < 100 && hours > 0) {
 		int hour,min;
@@ -626,7 +621,6 @@ void PrintNavDTG(double distRad) { //Distance To Go
 		case KM:
 		default:
 			FBrenderBlitText(screen.height+28,72,config.colorSchema.text,config.colorSchema.background,false,"DTG: %7.3f Km    ",Rad2Km(distRad));
-			/* no break */
 	}
 }
 
@@ -641,7 +635,6 @@ void PrintNavTrackATD(double atdRad) {
 		case KM:
 		default:
 			FBrenderBlitText(screen.height+28,82,config.colorSchema.text,config.colorSchema.background,false,"ATD: %7.3f Km  ",Rad2Km(atdRad));
-			/* no break */
 	}
 }
 
@@ -669,7 +662,6 @@ void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double time
 			case KM:
 			default:
 				FBrenderBlitText(screen.height+28,172,config.colorSchema.text,config.colorSchema.background,false,"Tot DTG: %7.3f Km     ",distKm);
-				/* no break */
 		}
 		if(averageSpeedKmh > 0) switch(config.speedUnit) {
 			case KNOTS:
@@ -681,7 +673,6 @@ void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double time
 			case KMH:
 			default:
 				FBrenderBlitText(screen.height+28,182,config.colorSchema.text,config.colorSchema.background,false,"AS: %5.1f Km/h    ",averageSpeedKmh);
-				/* no break */
 		}
 	} else switch(config.distUnit) {
 		case NM:
@@ -693,7 +684,6 @@ void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double time
 		case KM:
 		default:
 			FBrenderBlitText(screen.height+28,172,config.colorSchema.text,config.colorSchema.background,false,"%.2f Km     ",distKm);
-			/* no break */
 	}
 	//TODO: Continue here with the conversion to smaller screen
 	if(timeHours < 48 && timeHours > 0) {
@@ -709,9 +699,13 @@ void PrintTime(int hour, int minute, float second, short waring) {
 	FBrenderBlitText(screen.height+28,240,waring?config.colorSchema.warning:config.colorSchema.ok,config.colorSchema.background,false,"UTC: %02d:%02d:%02.0f",hour,minute,second);
 }
 
-/*void PrintDate(int day, int month, int year) {
+void PrintDate(int day, int month, int year) {
 	FBrenderBlitText(2,230,config.colorSchema.text,config.colorSchema.background,0,"Date: %2d/%02d/%4d",day,month,year);
-}*/
+}
+
+void PrintSunsetTime(int hour, int minute) {
+	FBrenderBlitText(2,200,config.colorSchema.text,config.colorSchema.background,0,"Sunset: %02d:%02d",hour,minute);
+}
 
 void PrintNumOfSats(int activeSats, int satsInView) {
 	unsigned short color;
