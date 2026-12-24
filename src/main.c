@@ -22,9 +22,7 @@
 #include "TSreader.h"
 #include "GPSreceiver.h"
 #include "Navigator.h"
-#include "AirCalc.h"
 #include "BlackBox.h"
-#include "HSI.h"
 
 #ifndef VERSION
 #define VERSION "0.3.2"
@@ -157,6 +155,7 @@ int main(int argc, char** argv) {
 				DrawButton(220,50,true,"Show HSI");
 				DrawButton(220,90,true,BlackBoxIsStarted()?"Stop Track Recorder":"Start Track Recorder");
 				DrawButton(220,130,BlackBoxIsStarted(),BlackBoxIsPaused()?"Resume Track Recorder":"Pause Track Recorder");
+				DrawButton(220,170,true,"Sunrise & Sunset");
 				DrawButton(220,210,true,"EXIT");
 				if(mainData.bottomBarMsg != NULL) FBrenderBlitText(10,260,mainData.bottomBarMsgColor,config.colorSchema.background,false,"%s                                                         ",mainData.bottomBarMsg); //render confirmation msg
 				break;
@@ -185,15 +184,15 @@ int main(int argc, char** argv) {
 			case MAIN_DISPLAY_MENU: //here process main menu input
 				if(lastTouch.x >= 20 && lastTouch.x <= 200) { //touched the first column of buttons
 					if(lastTouch.y >= 50 && lastTouch.y <= 80 && numGPXfiles > 0) mainData.status = MAIN_DISPLAY_SELECT_ROUTE; //touched load route button
-					if(lastTouch.y >= 90 && lastTouch.y <= 120 && NavGetStatus() == NAV_STATUS_TO_START_NAV) { //touched start navigation button
+					else if(lastTouch.y >= 90 && lastTouch.y <= 120 && NavGetStatus() == NAV_STATUS_TO_START_NAV) { //touched start navigation button
 						NavStartNavigation();
 						mainData.status = MAIN_DISPLAY_HSI;
 					}
-					if(lastTouch.y >= 130 && lastTouch.y <= 160 && numWPloaded > 1) { //touched reverse route button
+					else if(lastTouch.y >= 130 && lastTouch.y <= 160 && numWPloaded > 1) { //touched reverse route button
 						if(NavReverseRoute()) showMessage(config.colorSchema.ok,false,"Route reversed."); //reverse the route
 						else showMessage(config.colorSchema.caution,true,"ERROR: Failed to reverse route.");
 					}
-					if(lastTouch.y >= 170 && lastTouch.y <= 200 && numWPloaded > 0) { //touched unload route button
+					else if(lastTouch.y >= 170 && lastTouch.y <= 200 && numWPloaded > 0) { //touched unload route button
 						NavClearRoute();
 						numWPloaded = 0;
 						currFile = fileList;
@@ -201,7 +200,7 @@ int main(int argc, char** argv) {
 					}
 				} else if(lastTouch.x >= 220 && lastTouch.x <= 400) { //touched second column of buttons
 					if(lastTouch.y >= 50 && lastTouch.y <= 80) mainData.status = MAIN_DISPLAY_HSI; //touched show HSI button
-					if(lastTouch.y >= 90 && lastTouch.y <= 120) { //touched start stop track recorder button
+					else if(lastTouch.y >= 90 && lastTouch.y <= 120) { //touched start stop track recorder button
 						if(BlackBoxIsStarted()) {
 							BlackBoxClose();
 							showMessage(config.colorSchema.ok,true,"Track recorder stopped.");
@@ -210,7 +209,7 @@ int main(int argc, char** argv) {
 							showMessage(config.colorSchema.ok,true,"Track recorder started.");
 						}
 					}
-					if(lastTouch.y >= 130 && lastTouch.y <= 160 && BlackBoxIsStarted()) { //touched pause resume track recorder button
+					else if(lastTouch.y >= 130 && lastTouch.y <= 160 && BlackBoxIsStarted()) { //touched pause resume track recorder button
 						if(BlackBoxIsPaused()) {
 							BlackBoxResume();
 							showMessage(config.colorSchema.ok,false,"Track recorder resumed.");
@@ -219,7 +218,8 @@ int main(int argc, char** argv) {
 							showMessage(config.colorSchema.ok,false,"Track recorder paused.");
 						}
 					}
-					if(lastTouch.y >= 210 && lastTouch.y <= 240) { //touched exit button
+					else if(lastTouch.y >= 170 && lastTouch.y <= 200) mainData.status = MAIN_DISPLAY_SUNRISE_SUNSET; //touched Sunrise & Sunset button
+					else if(lastTouch.y >= 210 && lastTouch.y <= 240) { //touched exit button
 						doExit = true;
 						showMessage(config.colorSchema.warning,false,"Exit: releasing all... Goodbye!"); //Show goodbye message
 						FBrenderBlitText(10,260,mainData.bottomBarMsgColor,config.colorSchema.background,false,"%s                                                         ",mainData.bottomBarMsg);

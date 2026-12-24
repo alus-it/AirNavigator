@@ -16,7 +16,6 @@
 #include <pthread.h>
 #include "Ephemerides.h"
 #include "AirCalc.h"
-#include "Common.h"
 #include "Configuration.h"
 #include "GPSreceiver.h"
 
@@ -73,8 +72,7 @@ enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, doubl
 enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime) {
 	struct tm time_str;
 	long timestamp = time(NULL); //get current time
-	time_str = *localtime(&timestamp); //to obtain day, month, year, hour and minute	
-	printLog("Date according to internal clock: %2d/%02d/%04d\n", time_str.tm_mday, time_str.tm_mon+1, time_str.tm_year+1900);
+	time_str = *localtime(&timestamp); //to obtain day of year
 	return calcSunriseSunsetDayOfYear(lat,lon,time_str.tm_yday,config.sunZenith,config.timeZone,riseTime,setTime);
 }
 
