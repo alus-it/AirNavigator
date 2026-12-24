@@ -22,6 +22,7 @@ enum sunriseSunsetCases { //Sunrise/sunset algorithm return values
 };
 
 enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double zenith, int localOffset, double *riseTime, double *setTime);
+enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, double dayOfYear, double zenith, int localOffset, double *riseTime, double *setTime);
 enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime);
 void calcFlightPlanEphemerides(double lat, double lon, bool isDeparture);
 
