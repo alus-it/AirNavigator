@@ -10,10 +10,9 @@
 // Description : Parses NMEA sentences from a GPS device
 //============================================================================
 
-#define PRINT_SENTENCES
+//#define PRINT_SENTENCES
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include "NMEAparser.h"
 #include "Common.h"
