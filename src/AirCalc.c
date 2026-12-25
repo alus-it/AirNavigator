@@ -87,24 +87,28 @@ double calcTotalSpeed(const double hSpeed, const double vSpeed) {
 	return sqrt(pow(hSpeed,TWO)+pow(vSpeed,TWO));
 }
 
+double degMin2decimal(const int deg, const float min) {
+	return deg + min*SIXTYTH;
+}
+
+double degMinSec2decimal(const int deg, const int min, const float sec) {
+	return deg + min*SIXTYTH + sec*SEC_HOUR;
+}
+
 double latDegMin2rad(const int degrees, const float minutes, const bool N) {
-	if(N) return (degrees+minutes*SIXTYTH)*DEG2RAD; //North latitudes positive
-	else return -(degrees+minutes*SIXTYTH)*DEG2RAD; //South latitudes negative
+	return (N? degMin2decimal(degrees, minutes): -degMin2decimal(degrees, minutes))*DEG2RAD; //North latitudes positive
 }
 
 double lonDegMin2rad(const int degrees, const float minutes, const bool E) {
-	if(E) return -(degrees+minutes*SIXTYTH)*DEG2RAD; //Here we consider East longitudes as negative
-	else return (degrees+minutes*SIXTYTH)*DEG2RAD; //... and West longitudes as positive
+	return (E? -degMin2decimal(degrees, minutes): degMin2decimal(degrees, minutes))*DEG2RAD; //Here we consider East longitudes as negative
 }
 
 double latDegMinSec2rad(const int deg, const int min, const float sec, const bool N) {
-	if(N) return (deg+min*SIXTYTH+sec*SEC_HOUR)*DEG2RAD;
-	else return -(deg+min*SIXTYTH+sec*SEC_HOUR)*DEG2RAD;
+	return (N? degMinSec2decimal(deg, min, sec): -degMinSec2decimal(deg, min, sec))*DEG2RAD;
 }
 
 double lonDegMinSec2rad(const int deg, const int min, const float sec, const bool E) {
-	if(E) return -(deg+min*SIXTYTH+sec*SEC_HOUR)*DEG2RAD;
-	else return (deg+min*SIXTYTH+sec*SEC_HOUR)*DEG2RAD;
+	return (E? -degMinSec2decimal(deg, min, sec): degMinSec2decimal(deg, min, sec))*DEG2RAD;
 }
 
 double absAngle(const double angle) { //to put angle in the range between 0 and 2PI

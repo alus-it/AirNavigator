@@ -32,6 +32,8 @@ double ms2Kmh(const double valueMs);
 double FtMin2ms(const double valueFtMin);
 double ms2FtMin(const double valueMs);
 double calcTotalSpeed(const double hSpeed, const double vSpeed);
+double degMin2decimal(const int deg, const float min);
+double degMinSec2decimal(const int deg, const int min, const float sec);
 double latDegMin2rad(const int degrees, const float minutes, const bool N);
 double lonDegMin2rad(const int degrees, const float minutes, const bool E);
 double latDegMinSec2rad(const int deg, const int min, const float sec, const bool N);
