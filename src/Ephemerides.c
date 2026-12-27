@@ -14,32 +14,17 @@
 #include <stdlib.h>
 #include <time.h>
 #include <pthread.h>
+#include <sys/time.h>
 #include "Ephemerides.h"
 #include "AirCalc.h"
 #include "Configuration.h"
 #include "GPSreceiver.h"
 
-struct EphemeridesData {
-	enum sunriseSunsetCases situation;
-	int sunriseHour;
-	int sunsetHour;
-	int sunriseMin;
-	int sunsetMin;
-	float sunriseSec;
-	float sunsetSec;
-};
-
 static double absAngleMod360(double angle);
 
-static struct EphemeridesStruct {
-	struct EphemeridesData departure;
-	struct EphemeridesData currentPosition;
-	struct EphemeridesData destination;
-} Ephemerides;
-
-enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double zenith, int localOffset, double *riseTime, double *setTime) {
+enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double *riseTime, double *setTime) {
 	const int dayOfYear = floor(275*month/9)-(floor((month+9)/12)*(1+floor((year-4*floor(year/4)+2)/3)))+day-30;
-	return calcSunriseSunsetDayOfYear(lat, lon, dayOfYear, zenith, localOffset, riseTime, setTime);
+	return calcSunriseSunsetDayOfYear(lat, lon, dayOfYear, config.sunZenith, config.timeZone, riseTime, setTime);
 }
 
 enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, double dayOfYear, double zenith, int localOffset, double *riseTime, double *setTime) {
@@ -76,28 +61,37 @@ enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, doubl
 	return calcSunriseSunsetDayOfYear(lat,lon,time_str.tm_yday,config.sunZenith,config.timeZone,riseTime,setTime);
 }
 
-void calcFlightPlanEphemerides(double lat, double lon, bool isDeparture) {
-	double riseTime, setTime;
-	if(gps.fixMode > MODE_NO_FIX) {
-		//TODO: can we avoid to lock the mutex here?
-		pthread_mutex_lock(&gps.mutex);
-		calcSunriseSunset(lat,lon,gps.day,gps.month,gps.year,config.sunZenith,0,&riseTime,&setTime);
-		pthread_mutex_unlock(&gps.mutex);
-	}
-	else calcSunriseSunsetWithInternalClockTime(lat,lon,&riseTime,&setTime);
-	if(isDeparture) {
-		//Ephemerides.departurePresent=true;
-		convertDecimal2DegMinSec(riseTime,&Ephemerides.departure.sunriseHour,&Ephemerides.departure.sunriseMin,&Ephemerides.departure.sunriseSec);
-		convertDecimal2DegMinSec(setTime,&Ephemerides.departure.sunsetHour,&Ephemerides.departure.sunsetMin,&Ephemerides.departure.sunsetSec);
-	} else {
-		convertDecimal2DegMinSec(riseTime,&Ephemerides.destination.sunriseHour,&Ephemerides.destination.sunriseMin,&Ephemerides.destination.sunriseSec);
-		convertDecimal2DegMinSec(setTime,&Ephemerides.destination.sunsetHour,&Ephemerides.destination.sunsetMin,&Ephemerides.destination.sunsetSec);
-	}
+double absAngleMod360(double angle) { //to put angle in the range between 0 and 360
+	if(isinf(angle)) return 360;
+	double absangle = fmod(angle, 360);
+	if(absangle<0) absangle += 360;
+	return absangle;
 }
 
-double absAngleMod360(double angle) { //to put angle in the range between 0 and 360
-	if (isinf(angle)) return 360;
-	double absangle = fmod(angle, 360);
-	if (absangle<0) absangle += 360;
-	return absangle;
+void getClockDate(int *year, int *month, int *day) {
+	const long timestamp = time(NULL); //get current time
+	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
+	*year = t.tm_year + 1900;
+	*month = t.tm_mon + 1;
+	*day = t.tm_mday;
+}
+
+bool synchronizeClock(int year, int month, int day, int hour, int minute, int second) {
+	const long timestamp = time(NULL); //get current time
+	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
+	printLog("Dite time before sync: %2d/%02d/%04d %02d:%02d:%02d\n", t.tm_mday, t.tm_mon+1, t.tm_year+1900, t.tm_hour, t.tm_min, t.tm_sec);
+	t.tm_year = year-1900;
+	t.tm_mday = day;
+	t.tm_mon = month-1;
+	t.tm_hour = hour;
+	t.tm_min = minute;
+	t.tm_sec = second;
+	//t.tm_gmtoff = config.timeZone;
+	t.tm_isdst = -1;
+	const time_t nt = mktime(&t);
+	const struct timeval tv = {
+		.tv_sec = nt,
+		.tv_usec = 500000
+	};
+	return !settimeofday(&tv, NULL);
 }

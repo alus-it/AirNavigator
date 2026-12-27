@@ -98,7 +98,6 @@ static short NavCalculateRoute(bool addReversedRoute) {
 	Navigator.totalDistKm = 0;
 	Navigator.prevWPsTotDist = 0;
 	Navigator.dest = Navigator.currWP;
-	calcFlightPlanEphemerides(Navigator.dest-> latitude,Navigator.dest-> longitude,false);
 	if(Navigator.numWayPoints > 1) {
 		Navigator.currWP = Navigator.dept-> next;
 		do {
@@ -118,7 +117,7 @@ static short NavCalculateRoute(bool addReversedRoute) {
 				Navigator.WPremaingTime = timeHours;
 			}
 			int hours,mins;
-			float secs;
+			double secs;
 			convertDecimal2DegMinSec(timeHours,&hours,&mins,&secs);
 			fprintf(Navigator.routeLog,"Flight time to WP: %2d:%02d:%02d\n",hours,mins,(int)secs);
 			fprintf(Navigator.routeLog,"Initial altitude: %.0f m  %.0f Ft\n",Navigator.currWP-> prev-> altitude,m2Ft(Navigator.currWP-> prev-> altitude));
@@ -134,7 +133,7 @@ static short NavCalculateRoute(bool addReversedRoute) {
 		Navigator.trueCourse = Navigator.dept-> next-> initialCourse;
 		double totalTimeHours = Navigator.totalDistKm/config.cruiseSpeed;
 		int hours,mins;
-		float secs;
+		double secs;
 		convertDecimal2DegMinSec(totalTimeHours,&hours,&mins,&secs);
 		fprintf(Navigator.routeLog,"TOTAL flight time: %2d:%02d:%02d\n",hours,mins,(int)secs);
 		pthread_mutex_lock(&gps.mutex);
@@ -146,7 +145,6 @@ static short NavCalculateRoute(bool addReversedRoute) {
 		Navigator.TotAverageSpeed = config.cruiseSpeed;
 		double fuelNeeded = config.fuelConsumption*totalTimeHours;
 		fprintf(Navigator.routeLog,"TOTAL fuel needed: %.2f liters\n\n",fuelNeeded);
-		calcFlightPlanEphemerides(Navigator.dept-> latitude,Navigator.dept-> longitude,true);
 		Navigator.currWP = Navigator.dept-> next;
 	} else //Navigator.numWayPoints==1
 		fprintf(Navigator.routeLog,"* Route with only one waypoint: %s\n",Navigator.currWP-> name);
@@ -526,7 +524,7 @@ void NavUpdatePosition(double lat, double lon, double altMt, double speedKmh, fl
 	}
 }
 
-void NavRedrawNavInfo(void) { //this is to redraw HSI screen when returning from main menu
+void NavRedrawNavInfo(void) { // Redraw HSI screen when returning from main menu
 	if(getMainStatus() != MAIN_DISPLAY_HSI) return;
 	int latMin,lonMin;
 	double latSec,lonSec;
@@ -586,34 +584,64 @@ void NavRedrawNavInfo(void) { //this is to redraw HSI screen when returning from
 	}
 }
 
-void NavRedrawEphemeridalInfo(void) { //this is to redraw HSI screen when returning from main menu
-	//TODO: draw sunset screen ....
+void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning from main menu
 	if(getMainStatus() != MAIN_DISPLAY_SUNRISE_SUNSET) return;
-
-	//pthread_mutex_lock(&gps.mutex);
-	// get the data
-	//pthread_mutex_unlock(&gps.mutex);
-
-	// prepare the screen depending on the navigator status
-	switch(Navigator.status) {
-		case NAV_STATUS_NOT_INIT:
-		case NAV_STATUS_NO_ROUTE_SET:
-			break;
-		case NAV_STATUS_NAV_BUSY:
-			break;
-		case NAV_STATUS_TO_START_NAV:
-		case NAV_STATUS_WAIT_FIX:
-		case NAV_STATUS_NAV_TO_DPT:
-			break;
-		case NAV_STATUS_NAV_TO_WPT:
-		case NAV_STATUS_NAV_TO_DST:
-			break;
-		case NAV_STATUS_NAV_TO_SINGLE_WP:
-			break;
-		case NAV_STATUS_END_NAV:
-			break;
-		default: //unknown state, we should be never here
-			break;
+	double lat = 0;
+	double lon = 0;
+	int day;
+	int month;
+	int year;
+	int hour;
+	int min;
+	int sec;
+	double riseTime = 0;
+	double setTime = 0;
+	int riseHour = 0;
+	int riseMin = 0;
+	double riseSec = 0;
+	int setHour = 0;
+	int setMin = 0;
+	double setSec = 0;
+	double timeHour = -1;
+	int remainingHour = 0;
+	int remainingMin = 0;
+	double reaminingSec = 0;
+	pthread_mutex_lock(&gps.mutex);
+	if (gps.fixMode > MODE_NO_FIX) {
+		lat = Rad2Deg(gps.lat);
+		lon = Rad2Deg(gps.lon);
+		day = gps.day;
+		month = gps.month;
+		year = gps.year;
+		hour = gps.hour;
+		min = gps.minute;
+		sec = gps.second;
+		printLog("Date & time according GPS: %2d/%02d/%04d %02d:%02d:%02d\n", day, month, year, gps.hour, gps.minute, gps.minute);
+		PrintTime(gps.hour,gps.minute,gps.second,gps.fixMode <= MODE_NO_FIX);
+		if (year <= 2010) getClockDate(&year, &month, &day); // If date is inaccurate try to get it from internal clock
+		if (year > 2010) {
+			timeHour = degMinSec2decimal(hour, min, sec);
+			if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
+				convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
+				convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
+				const double diff = setTime - timeHour;
+				convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &reaminingSec);
+			}
+		}
+	}
+	pthread_mutex_unlock(&gps.mutex);
+	PrintDate(day, month, year);
+	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,reaminingSec,false);
+	if (Navigator.dest != NULL && timeHour > 0) { // There is a destination and we ha va valid time
+		lat = Rad2Deg(Navigator.dest->latitude);
+		lon = Rad2Deg(Navigator.dest->longitude);
+		if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
+			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
+			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
+			const double diff = setTime - timeHour;
+			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &reaminingSec);
+			PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,reaminingSec,true);
+		} else PrintSunriseSunsetTime(0,0,0,0,0,0,0,0,0,true);
 	}
 }
 

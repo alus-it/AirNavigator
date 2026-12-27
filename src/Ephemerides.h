@@ -21,9 +21,10 @@ enum sunriseSunsetCases { //Sunrise/sunset algorithm return values
 	SUN_NEVER_SETS      //The sun never sets on this location (on the specified date)
 };
 
-enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double zenith, int localOffset, double *riseTime, double *setTime);
+enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double *riseTime, double *setTime);
 enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, double dayOfYear, double zenith, int localOffset, double *riseTime, double *setTime);
 enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime);
-void calcFlightPlanEphemerides(double lat, double lon, bool isDeparture);
+void getClockDate(int *year, int *month, int *day);
+bool synchronizeClock(int year, int month, int day, int hour, int minute, int second);
 
 #endif /* EPHEMERIDES_H_ */
