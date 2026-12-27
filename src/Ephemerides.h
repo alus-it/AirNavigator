@@ -25,6 +25,7 @@ enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int m
 enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, double dayOfYear, double zenith, int localOffset, double *riseTime, double *setTime);
 enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime);
 void getClockDate(int *year, int *month, int *day);
-bool synchronizeClock(int year, int month, int day, int hour, int minute, int second);
+bool setClockDate(const int year, const int month, const int day);
+bool setClockTime(const int hour, const int minute, const int second);
 
 #endif /* EPHEMERIDES_H_ */

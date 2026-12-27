@@ -326,7 +326,7 @@ static bool parseTime(const char* field, int* timeHour, int* timeMin, float* tim
 static bool parseDate(const char* field, int* dd, int* mm, int* yy) {
 	if(field[0] == '\0') return false;
 	if(sscanf(field,"%2d%2d%d",dd,mm,yy) != 3) return false; //Date ddmmyy
-	return (*dd > 0 && *mm > 0);
+	return(*dd > 0 && *mm > 0);
 }
 
 static bool parseLatitude(const char* firstField, const char* secondField, int* latDeg, float* latMin, bool* latNorth) {

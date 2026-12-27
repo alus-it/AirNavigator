@@ -591,9 +591,7 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	int day;
 	int month;
 	int year;
-	int hour;
-	int min;
-	int sec;
+	getClockDate(&year, &month, &day); // Initialize it from internal clock
 	double riseTime = 0;
 	double setTime = 0;
 	int riseHour = 0;
@@ -602,45 +600,43 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	int setHour = 0;
 	int setMin = 0;
 	double setSec = 0;
-	double timeHour = -1;
 	int remainingHour = 0;
 	int remainingMin = 0;
-	double reaminingSec = 0;
+	double remainingSec = 0;
 	pthread_mutex_lock(&gps.mutex);
-	if (gps.fixMode > MODE_NO_FIX) {
+	const int hour = gps.hour;
+	const int min = gps.minute;
+	const int sec = gps.second;
+	const double timeHour = degMinSec2decimal(hour, min, sec);
+	PrintTime(hour,min,sec,gps.fixMode <= MODE_NO_FIX);
+	if(gps.fixMode > MODE_NO_FIX) {
 		lat = Rad2Deg(gps.lat);
 		lon = Rad2Deg(gps.lon);
-		day = gps.day;
-		month = gps.month;
-		year = gps.year;
-		hour = gps.hour;
-		min = gps.minute;
-		sec = gps.second;
-		printLog("Date & time according GPS: %2d/%02d/%04d %02d:%02d:%02d\n", day, month, year, gps.hour, gps.minute, gps.minute);
-		PrintTime(gps.hour,gps.minute,gps.second,gps.fixMode <= MODE_NO_FIX);
-		if (year <= 2010) getClockDate(&year, &month, &day); // If date is inaccurate try to get it from internal clock
-		if (year > 2010) {
-			timeHour = degMinSec2decimal(hour, min, sec);
-			if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
-				convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
-				convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
-				const double diff = setTime - timeHour;
-				convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &reaminingSec);
-			}
+		printLog("Date & time according GPS: %2d/%02d/%04d %02d:%02d:%02d\n", gps.day, gps.month, gps.year, gps.hour, gps.minute, gps.minute);
+		if (gps.day > 0 && gps.year > 2010) {
+			day = gps.day;
+			month = gps.month;
+			year = gps.year;
+		}
+		if(year > 2010 && calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
+			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
+			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
+			const double diff = setTime - timeHour;
+			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
 		}
 	}
 	pthread_mutex_unlock(&gps.mutex);
 	PrintDate(day, month, year);
-	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,reaminingSec,false);
-	if (Navigator.dest != NULL && timeHour > 0) { // There is a destination and we ha va valid time
+	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,false);
+	if (Navigator.dest != NULL) { // There is a destination
 		lat = Rad2Deg(Navigator.dest->latitude);
 		lon = Rad2Deg(Navigator.dest->longitude);
-		if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
+		if(year > 2010 && calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
 			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
 			const double diff = setTime - timeHour;
-			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &reaminingSec);
-			PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,reaminingSec,true);
+			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
+			PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,true);
 		} else PrintSunriseSunsetTime(0,0,0,0,0,0,0,0,0,true);
 	}
 }

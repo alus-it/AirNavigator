@@ -71,18 +71,32 @@ double absAngleMod360(double angle) { //to put angle in the range between 0 and 
 void getClockDate(int *year, int *month, int *day) {
 	const long timestamp = time(NULL); //get current time
 	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
+	printLog("Date time from clock: %2d/%02d/%04d %02d:%02d:%02d\n", t.tm_mday, t.tm_mon+1, t.tm_year+1900, t.tm_hour, t.tm_min, t.tm_sec);
 	*year = t.tm_year + 1900;
 	*month = t.tm_mon + 1;
 	*day = t.tm_mday;
 }
 
-bool synchronizeClock(int year, int month, int day, int hour, int minute, int second) {
+bool setClockDate(const int year, const int month, const int day) {
 	const long timestamp = time(NULL); //get current time
 	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
-	printLog("Dite time before sync: %2d/%02d/%04d %02d:%02d:%02d\n", t.tm_mday, t.tm_mon+1, t.tm_year+1900, t.tm_hour, t.tm_min, t.tm_sec);
+	printLog("Date before sync: %2d/%02d/%04d\n", t.tm_mday, t.tm_mon+1, t.tm_year+1900);
 	t.tm_year = year-1900;
 	t.tm_mday = day;
 	t.tm_mon = month-1;
+	t.tm_isdst = -1;
+	const time_t nt = mktime(&t);
+	const struct timeval tv = {
+		.tv_sec = nt,
+		.tv_usec = 500000
+	};
+	return !settimeofday(&tv, NULL);
+}
+
+bool setClockTime(const int hour, const int minute, const int second) {
+	const long timestamp = time(NULL); //get current time
+	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
+	printLog("Time before sync: %02d:%02d:%02d\n", t.tm_hour, t.tm_min, t.tm_sec);
 	t.tm_hour = hour;
 	t.tm_min = minute;
 	t.tm_sec = second;
