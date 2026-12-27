@@ -87,27 +87,27 @@ double calcTotalSpeed(const double hSpeed, const double vSpeed) {
 	return sqrt(pow(hSpeed,TWO)+pow(vSpeed,TWO));
 }
 
-double degMin2decimal(const int deg, const float min) {
+double degMin2decimal(const int deg, const double min) {
 	return deg + min*SIXTYTH;
 }
 
-double degMinSec2decimal(const int deg, const int min, const float sec) {
+double degMinSec2decimal(const int deg, const int min, const double sec) {
 	return deg + min*SIXTYTH + sec*SEC_HOUR;
 }
 
-double latDegMin2rad(const int degrees, const float minutes, const bool N) {
+double latDegMin2rad(const int degrees, const double minutes, const bool N) {
 	return (N? degMin2decimal(degrees, minutes): -degMin2decimal(degrees, minutes))*DEG2RAD; //North latitudes positive
 }
 
-double lonDegMin2rad(const int degrees, const float minutes, const bool E) {
+double lonDegMin2rad(const int degrees, const double minutes, const bool E) {
 	return (E? -degMin2decimal(degrees, minutes): degMin2decimal(degrees, minutes))*DEG2RAD; //Here we consider East longitudes as negative
 }
 
-double latDegMinSec2rad(const int deg, const int min, const float sec, const bool N) {
+double latDegMinSec2rad(const int deg, const int min, const double sec, const bool N) {
 	return (N? degMinSec2decimal(deg, min, sec): -degMinSec2decimal(deg, min, sec))*DEG2RAD;
 }
 
-double lonDegMinSec2rad(const int deg, const int min, const float sec, const bool E) {
+double lonDegMinSec2rad(const int deg, const int min, const double sec, const bool E) {
 	return (E? -degMinSec2decimal(deg, min, sec): degMinSec2decimal(deg, min, sec))*DEG2RAD;
 }
 
@@ -250,20 +250,20 @@ void convertDecimal2DegMin(const double dec, int *deg, double *min) {
 	*min = (dec-*deg)/SIXTYTH;
 }
 
-void convertDecimal2DegMinSec(const double dec, int *deg, int *min, float *sec) {
+void convertDecimal2DegMinSec(const double dec, int *deg, int *min, double *sec) {
 	double decimalMin;
 	convertDecimal2DegMin(dec,deg,&decimalMin);
 	*min = (int)floor(decimalMin);
 	*sec = (decimalMin-*min)/SIXTYTH;
 }
 
-void convertRad2DegMinSec(const double rad, int *deg, int *min, float *sec) {
+void convertRad2DegMinSec(const double rad, int *deg, int *min, double *sec) {
 	convertDecimal2DegMinSec(Rad2Deg(rad),deg,min,sec);
 }
 
-void convertTimestamp2HourMinSec(const float timestamp, int *hour, int *min, float *sec) {
+void convertTimestamp2HourMinSec(const double timestamp, int *hour, int *min, double *sec) {
 	*hour = (int)floor(timestamp/3600);
-	float temp = timestamp-(*hour)*3600;
+	const double temp = timestamp-(*hour)*3600;
 	*min = (int)floor(temp/60);
 	*sec = temp-(*min)*60;
 }

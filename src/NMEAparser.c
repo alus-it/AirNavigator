@@ -135,7 +135,7 @@ void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
 			break;
 	} //end of switch(each byte) of just received sequence
 	bool dateChanged = false, posChanged = false, altChanged = false;
-	if(NMEAparser.GGAfound  || NMEAparser.RMCfound || NMEAparser.GSAfound) {
+	if(NMEAparser.GGAfound || NMEAparser.RMCfound || NMEAparser.GSAfound) {
 		pthread_mutex_lock(&gps.mutex);
 		if(NMEAparser.RMCfound) dateChanged = updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear); //pre-check if date is changed
 		if(NMEAparser.GGAfound) {

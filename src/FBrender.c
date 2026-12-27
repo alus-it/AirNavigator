@@ -602,7 +602,7 @@ void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours
 	}
 	if(hours < 100 && hours > 0) {
 		int hour,min;
-		float sec;
+		double sec;
 		convertDecimal2DegMinSec(hours,&hour,&min,&sec); //Estimated Time Enroute
 		if(screen.height != 240) FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"ETE: %2d:%02d:%02.0f    ",hour,min,sec);
 		else FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"%2d:%02d    ",hour,min);
@@ -689,22 +689,25 @@ void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double time
 	if(timeHours < 48 && timeHours > 0) {
 		if(timeHours > 24) timeHours -= 24;
 		int hour,min;
-		float sec;
+		double sec;
 		convertDecimal2DegMinSec(timeHours,&hour,&min,&sec);
 		FBrenderBlitText(screen.height+28,192,config.colorSchema.text,config.colorSchema.background,0,"ETA: %2d:%02d:%02.0f    ",hour,min,sec);
 	} else FBrenderBlitText(screen.height+28,192,config.colorSchema.text,config.colorSchema.background,0,"ETA: --:--:--    "); //Estimated Time of Arrival
 }
 
-void PrintTime(int hour, int minute, float second, short waring) {
-	FBrenderBlitText(screen.height+28,240,waring?config.colorSchema.warning:config.colorSchema.ok,config.colorSchema.background,false,"UTC: %02d:%02d:%02.0f",hour,minute,second);
+void PrintTime(int hour, int minute, float second, short warning) {
+	FBrenderBlitText(screen.height+28,240,warning?config.colorSchema.warning:config.colorSchema.ok,config.colorSchema.background,false,"UTC: %02d:%02d:%02.0f",hour,minute,second);
 }
 
 void PrintDate(int day, int month, int year) {
 	FBrenderBlitText(2,230,config.colorSchema.text,config.colorSchema.background,0,"Date: %2d/%02d/%4d",day,month,year);
 }
 
-void PrintSunsetTime(int hour, int minute) {
-	FBrenderBlitText(2,200,config.colorSchema.text,config.colorSchema.background,0,"Sunset: %02d:%02d",hour,minute);
+void PrintSunriseSunsetTime(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, bool dest) {
+	FBrenderBlitText(30,dest? 70: 20,config.colorSchema.text,config.colorSchema.background,0,dest?"Sunrise and sunset of destination":"Sunrise and sunset of current location");
+	FBrenderBlitText(30,dest? 80: 30,config.colorSchema.text,config.colorSchema.background,0,"Sunrise:   %2d:%02d:%02d",riseH,riseM,(int)floor(riseS));
+	FBrenderBlitText(30,dest? 90: 40,config.colorSchema.text,config.colorSchema.background,0,"Sunset:    %2d:%02d:%02d",setH,setM,(int)floor(setS));
+	FBrenderBlitText(30,dest? 100: 50,config.colorSchema.text,config.colorSchema.background,0,"Remaining: %2d:%02d:%02d",hDiff,mDiff,(int)floor(sDiff));
 }
 
 void PrintNumOfSats(int activeSats, int satsInView) {
