@@ -19,6 +19,8 @@
 	<navParameters trackErrorTolerance="5" deptDistTolerance="1000" />
 	<sunZenith angle="96" />
 	<timeZone timeOffsetHours="+1" />
+	<!-- GPS time correction expressed in days to compensate GPS rollover -->
+	<gpsTime dayCorrection="7168" />
 </navigator>
 <trackRecorder>
 	<!-- measure units: interval time: seconds, minimum distance: meters -->

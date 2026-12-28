@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 16/12/2026
+// Last change : 28/12/2026
 // Description : Parses NMEA sentences from a GPS device
 //============================================================================
 
@@ -45,7 +45,7 @@ struct NMEAparserStruct {
 	float alt, latMin, lonMin, timeSec, groundSpeedKnots, trueTrack, magneticVariation, pdop, hdop, vdop;
 	char altUnit;
 	int latGra, lonGra, timeHour, timeMin, SatsInView, SatsInUse, timeDay, timeMonth, timeYear;
-	bool latNorth, lonEast, magneticVariationToEast;
+	bool latNorth, lonEast, magneticVariationToEast, firstValidRMCfound;
 };
 
 static bool parseNMEAsentence(void);
@@ -56,7 +56,7 @@ static bool parseGSV(void);
 static unsigned int getCRCintValue(void);
 static bool updateAltitude(float newAltitude, char altUnit, float timestamp);
 static void updateDirection(float newTrueTrack, float magneticVar, bool isVarToEast, float timestamp);
-static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE, bool dateChaged);
+static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE);
 static bool parseTime(const char* field, int* timeHour, int* timeMin, float* timeSec);
 static bool parseDate(const char* field, int* dd, int* mm, int* yy);
 static bool parseLatitude(const char* firstField, const char* secondField, int* latDeg, float* latMin, bool* latNorth);
@@ -79,7 +79,8 @@ static struct NMEAparserStruct NMEAparser = {
 	.GSVtotalSatInView = 0,
 	.rcvdBytesOfSentence = 0,
 	.rcvdBytesOfCheksum = -1,
-	.fieldId = 0
+	.fieldId = 0,
+	.firstValidRMCfound = false
 };
 
 void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
@@ -134,13 +135,12 @@ void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
 			}
 			break;
 	} //end of switch(each byte) of just received sequence
-	bool dateChanged = false, posChanged = false, altChanged = false;
+	bool posChanged = false, altChanged = false;
 	if(NMEAparser.GGAfound || NMEAparser.RMCfound || NMEAparser.GSAfound) {
 		pthread_mutex_lock(&gps.mutex);
-		if(NMEAparser.RMCfound) dateChanged = updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear); //pre-check if date is changed
 		if(NMEAparser.GGAfound) {
 			updateTime(NMEAparser.newerTimestamp,NMEAparser.timeHour,NMEAparser.timeMin,NMEAparser.timeSec,false); //updateTime must be done always before of updatePosition
-			posChanged = updatePosition(NMEAparser.latGra,NMEAparser.latMin,NMEAparser.latNorth,NMEAparser.lonGra,NMEAparser.lonMin,NMEAparser.lonEast,dateChanged);
+			posChanged = updatePosition(NMEAparser.latGra,NMEAparser.latMin,NMEAparser.latNorth,NMEAparser.lonGra,NMEAparser.lonMin,NMEAparser.lonEast);
 			altChanged = updateAltitude(NMEAparser.alt,NMEAparser.altUnit,NMEAparser.newerTimestamp);
 			updateNumOfTotalSatsInView(NMEAparser.SatsInView);
 			if(NMEAparser.GSAfound) {
@@ -151,7 +151,7 @@ void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
 		if(NMEAparser.RMCfound) {
 			if(!NMEAparser.GGAfound) {
 				updateTime(NMEAparser.newerTimestamp,NMEAparser.timeHour,NMEAparser.timeMin,NMEAparser.timeSec,false); //updateTime must be done always before of updatePosition
-				posChanged = updatePosition(NMEAparser.latGra,NMEAparser.latMin,NMEAparser.latNorth,NMEAparser.lonGra,NMEAparser.lonMin,NMEAparser.lonEast,dateChanged);
+				posChanged = updatePosition(NMEAparser.latGra,NMEAparser.latMin,NMEAparser.latNorth,NMEAparser.lonGra,NMEAparser.lonMin,NMEAparser.lonEast);
 			}
 			updateSpeed(NMEAparser.groundSpeedKnots);
 			updateDirection(NMEAparser.trueTrack,NMEAparser.magneticVariation,NMEAparser.magneticVariationToEast,NMEAparser.newerTimestamp);
@@ -203,7 +203,7 @@ static bool parseNMEAsentence() {
 	return usedSentence;
 }
 
-static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE, bool dateChaged) {
+static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE) {
 	if(gps.latMinDecimal != newlatMin || gps.lonMinDecimal != newlonMin || 
 		gps.latDeg != newlatDeg || gps.lonDeg != newlonDeg || gps.isLatN != newisLatN || gps.isLonE != newisLonE) {
 		gps.latDeg = newlatDeg;
@@ -223,7 +223,7 @@ static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int n
 		} else if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
 			//TODO: ....
 		}
-		BlackBoxRecordPos(gps.lat,gps.lon,gps.timestamp,gps.hour,gps.minute,gps.second,gps.day,gps.month,gps.year,dateChaged);
+		BlackBoxRecordPos(gps.lat,gps.lon,gps.timestamp,gps.hour,gps.minute,gps.second,gps.day,gps.month,gps.year);
 		return true;
 	}
 	return false;
@@ -458,22 +458,27 @@ static bool parseGGA() {
 
 static bool parseRMC() {
 	if(NMEAparser.fieldId != 12 && NMEAparser.fieldId != 11) return false;
-	int timeHour = -1,timeMin = -1;
+	int timeHour = -1, timeMin = -1;
 	float timeSec = 0;
 	if(!parseTime(NMEAparser.fields[1],&timeHour,&timeMin,&timeSec)) return false;
 	bool isValid = false;
 	if(!parseValid(NMEAparser.fields[2], &isValid)) return false; //Status
 	int timeDay = -1,timeMonth = -1,timeYear = -1;
 	if(!parseDate(NMEAparser.fields[9],&timeDay,&timeMonth,&timeYear)) return false; //Date
-	float timestamp = timeHour*3600+timeMin*60+timeSec;
-	if(timeDay != gps.day) {
-		NMEAparser.newerTimestamp = timestamp; //change of date
+	const float timestamp = timeHour*3600+timeMin*60+timeSec;
+	if(!NMEAparser.firstValidRMCfound && isValid) { //enforce the first valid RMC to update also the internal clock
+		updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,true);
+		NMEAparser.firstValidRMCfound = true;
+	}
+	if(timeDay != gps.uncorrectedDay) { //change of date
+		NMEAparser.newerTimestamp = timestamp;
 		NMEAparser.timeDay = timeDay;
 		NMEAparser.timeMonth = timeMonth;
 		NMEAparser.timeYear = timeYear;
 		NMEAparser.RMCfound = isValid;
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;
+		updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,false);
 		updateTime(timestamp,timeHour,timeMin,timeSec,isValid); //show the time
 	} else if(timestamp < NMEAparser.newerTimestamp) return false; //the sentence is old
 	else if(timestamp > NMEAparser.newerTimestamp) { //new sentence

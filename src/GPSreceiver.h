@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 28/12/2026
 // Description : Reads from a NMEA serial device NMEA sentences and parse them
 //============================================================================
 
@@ -55,37 +55,37 @@ enum indexSatData { //Indexes for satellite's data
 };
 
 extern struct GPSdata {
-	float timestamp;                               //timestamp of the data in sec from the beginning of the day
-	double speedKmh,speedKnots;                    //ground speeds in Km/h and knots
-	double altMt,altFt;                            //altitudes in m and feet respect WGS84 as received by the GPS
-	double realAltMt,realAltFt;                    //altitudes in m and feet respect m.s.l.
-	double climbFtMin;                             //calculated vertical speed rate in feet/min
-	double trueTrack,magneticTrack;                //true and magnetic track in deg
-	double magneticVariation;                      //magnetic variation in deg
+	float timestamp;                               // timestamp of the data in sec from the beginning of the day
+	double speedKmh,speedKnots;                    // ground speeds in Km/h and knots
+	double altMt,altFt;                            // altitudes in m and feet respect WGS84 as received by the GPS
+	double realAltMt,realAltFt;                    // altitudes in m and feet respect m.s.l.
+	double climbFtMin;                             // calculated vertical speed rate in feet/min
+	double trueTrack,magneticTrack;                // true and magnetic track in deg
+	double magneticVariation;                      // magnetic variation in deg
 	bool isMagVarToEast;                           // true if magnetic variation is to east
-	double turnRateDegMin,turnRateDegSec;          //calculated turn rate in deg/min and deg/sec
-	int day,month,year;                            //date
-	int hour,minute;                               //UTC time
-	float second;                                  //seconds of UTC time
-	int latDeg,lonDeg;                             //deg part of latitude and longitude
-	float latMinDecimal,lonMinDecimal;             //decimal minutes and seconds part of lat and lon
-	bool isLatN,isLonE;                            //true if latitude is to North, true if longitude is to East
-	double lat,lon;                                //latitude and longitude expressed in rad
-	float pdop,hdop,vdop;                          //P,H,V dilutions in m
-	char activeSats,satsInView;                    //used and visible sats
-	enum GPSmode fixMode;                          //type of fix
-	int signalStrength,SNR,beaconDataRate,channel; //data about GPS signal (not used)
-	int beaconFrequency;                           //beacon frequency of GPS signal (not used)
-	int satellites[MAX_NUM_SAT][3];                //matrix of detected satellites
-	pthread_mutex_t mutex;                         //mutex for reading and writing GPS data in this struct
+	double turnRateDegMin,turnRateDegSec;          // calculated turn rate in deg/min and deg/sec
+	int uncorrectedDay,day,month,year;             // date
+	int hour,minute;                               // UTC time
+	float second;                                  // seconds of UTC time
+	int latDeg,lonDeg;                             // deg part of latitude and longitude
+	float latMinDecimal,lonMinDecimal;             // decimal minutes and seconds part of lat and lon
+	bool isLatN,isLonE;                            // true if latitude is to North, true if longitude is to East
+	double lat,lon;                                // latitude and longitude expressed in rad
+	float pdop,hdop,vdop;                          // P,H,V dilutions in m
+	char activeSats,satsInView;                    // used and visible sats
+	enum GPSmode fixMode;                          // type of fix
+	int signalStrength,SNR,beaconDataRate,channel; // data about GPS signal (not used)
+	int beaconFrequency;                           // beacon frequency of GPS signal (not used)
+	int satellites[MAX_NUM_SAT][3];                // matrix of detected satellites
+	pthread_mutex_t mutex;                         // mutex for reading and writing GPS data in this struct
 } gps;
 
 bool GPSreceiverStart(void);
 void GPSreceiverStop(void);
 void GPSreceiverClose(void);
 
-bool updateDate(int newDay, int newMonth, int newYear);
-void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithNoFix);
+bool updateDate(int newDay, int newMonth, int newYear, bool updateClock);
+void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithFix);
 void updateGroundSpeedAndDirection(float newSpeedKmh, float newSpeedKnots, float newTrueTrack, float newMagneticTrack);
 void updateSpeed(float newSpeedKnots);
 void updateNumOfTotalSatsInView(int totalSats);

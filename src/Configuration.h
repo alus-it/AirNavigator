@@ -63,6 +63,7 @@ extern struct configuration {
 	double trackErrorTolerance, deptDistTolerance; //meters
 	double sunZenith; //deg
 	int timeZone; //local time offset from UTC time in hours
+	long GPStimeDayCorrection; //number of days to add to GPS time to correct GPS rollover (every 1024 weeks)
 	double recordTimeInterval; //sec
 	double recordMinDist; //meters
 	char* GPSdevName;

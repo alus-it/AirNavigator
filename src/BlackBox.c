@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 28/12/2026
 // Description : Produces tracelogFiles as XML GPX files
 //============================================================================
 
@@ -127,17 +127,17 @@ static void recordPos(double lat, double lon, float timestamp, int year, int mon
 	BlackBox.status = BBS_WAIT_OPT;
 }
 
-bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int min, float sec, int day, int month, int year, bool dateChanged) {
+bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int min, float sec, int day, int month, int year) {
 	bool retval = false;
 	switch(BlackBox.status) {
 		case BBS_WAIT_FIX:
 			if(openRecordingFile()) recordPos(lat,lon,timestamp,year,month,day,hour,min,sec);
 			break;
 		case BBS_WAIT_POS: {
-			double deltaT;
-			if(dateChanged) BlackBox.lastTimestamp -= 86400;
-			if(timestamp > BlackBox.lastTimestamp) deltaT = timestamp-BlackBox.lastTimestamp;
-			else {
+			//if(dateChanged) BlackBox.lastTimestamp -= 86400;
+			if(timestamp < BlackBox.lastTimestamp) BlackBox.lastTimestamp -= 86400; // Assume date is changed
+			const double deltaT = timestamp - BlackBox.lastTimestamp;
+			if(deltaT < 0) {
 				retval = false;
 				break;
 			}
@@ -152,7 +152,7 @@ bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int mi
 		} break;
 		case BBS_WAIT_OPT:
 			BlackBoxCommit();
-			retval = BlackBoxRecordPos(lat,lon,timestamp,hour,min,sec,day,month,year,dateChanged);
+			retval = BlackBoxRecordPos(lat,lon,timestamp,hour,min,sec,day,month,year);
 			break;
 		case BBS_NOT_SET: //do nothing
 		case BBS_PAUSED: //do nothing

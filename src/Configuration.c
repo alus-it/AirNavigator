@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 14/12/2026
+// Last change : 28/12/2026
 // Description : Implementation of Config with the shared config data struct
 //============================================================================
 
@@ -30,6 +30,7 @@ struct configuration config = { //Default configuration values
 	.deptDistTolerance = 1000, //meter
 	.sunZenith = 96, //Civil Sun Zenith: 96 deg
 	.timeZone = 1, //+1 hour for most of Europe
+	.GPStimeDayCorrection = 1024 * 7, // After 2019 add 1024 weeks to compensate GPS rollover
 	.recordTimeInterval = 5, //sec
 	.recordMinDist = 10, //meters
 	.GPSdevName = NULL,
@@ -175,6 +176,14 @@ void loadConfig(void) { //Load configuration
 						config.timeZone = atoi(text); //hours
 					}
 				} else printLog("WARNING: no time zone found, using default value.\n");
+				detail = roxml_get_chld(part,"gpsTime",0);
+				if(detail != NULL) {
+					attr = roxml_get_attr(detail,"dayCorrection",0);
+					if(attr != NULL) {
+						text = roxml_get_content(attr,NULL,0,NULL);
+						config.GPStimeDayCorrection = atoi(text); //days
+					}
+				} else printLog("WARNING: no GPS time correction found, using default value.\n");
 			} else printLog("WARNING: no navigator configuration found, using default values.\n");
 			part = roxml_get_chld(root,"trackRecorder",0);
 			if(part != NULL) {

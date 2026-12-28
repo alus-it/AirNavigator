@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 16/12/2026
+// Last change : 28/12/2026
 // Description : Navigation manager
 //============================================================================
 
@@ -543,7 +543,7 @@ void NavRedrawNavInfo(void) { // Redraw HSI screen when returning from main menu
 		PrintPosition(gps.latDeg,latMin,latSec,gps.isLatN,gps.lonDeg,lonMin,lonSec,gps.isLonE);
 		PrintSpeed(gps.speedKmh,gps.speedKnots);
 	}
-	PrintTime(gps.hour,gps.minute,gps.second,true);
+	PrintTime(gps.hour,gps.minute,gps.second,gps.fixMode <= MODE_NO_FIX);
 	PrintNumOfSats(gps.activeSats,gps.satsInView);
 	PrintFixMode(gps.fixMode);
 	pthread_mutex_unlock(&gps.mutex);
@@ -588,10 +588,6 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	if(getMainStatus() != MAIN_DISPLAY_SUNRISE_SUNSET) return;
 	double lat = 0;
 	double lon = 0;
-	int day;
-	int month;
-	int year;
-	getClockDate(&year, &month, &day); // Initialize it from internal clock
 	double riseTime = 0;
 	double setTime = 0;
 	int riseHour = 0;
@@ -604,6 +600,9 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	int remainingMin = 0;
 	double remainingSec = 0;
 	pthread_mutex_lock(&gps.mutex);
+	int day = gps.day; // date initialized from GPS
+	int month = gps.month;
+	int year = gps.year;
 	const int hour = gps.hour;
 	const int min = gps.minute;
 	const int sec = gps.second;
@@ -612,26 +611,20 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	if(gps.fixMode > MODE_NO_FIX) {
 		lat = Rad2Deg(gps.lat);
 		lon = Rad2Deg(gps.lon);
-		printLog("Date & time according GPS: %2d/%02d/%04d %02d:%02d:%02d\n", gps.day, gps.month, gps.year, gps.hour, gps.minute, gps.minute);
-		if (gps.day > 0 && gps.year > 2010) {
-			day = gps.day;
-			month = gps.month;
-			year = gps.year;
-		}
-		if(year > 2010 && calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
+		if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
 			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
 			const double diff = setTime - timeHour;
 			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
 		}
-	}
+	} else if(gps.day < 0 || gps.year < 2010) getClockDate(&year, &month, &day); // otherwise if GPS has no sense get date from internal clock
 	pthread_mutex_unlock(&gps.mutex);
 	PrintDate(day, month, year);
 	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,false);
 	if (Navigator.dest != NULL) { // There is a destination
 		lat = Rad2Deg(Navigator.dest->latitude);
 		lon = Rad2Deg(Navigator.dest->longitude);
-		if(year > 2010 && calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
+		if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
 			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
 			const double diff = setTime - timeHour;
