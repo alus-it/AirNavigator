@@ -620,7 +620,7 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	} else if(gps.day < 0 || gps.year < 2010) getClockDate(&year, &month, &day); // otherwise if GPS has no sense get date from internal clock
 	pthread_mutex_unlock(&gps.mutex);
 	PrintDate(day, month, year);
-	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,false);
+	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,NULL);
 	if (Navigator.dest != NULL) { // There is a destination
 		lat = Rad2Deg(Navigator.dest->latitude);
 		lon = Rad2Deg(Navigator.dest->longitude);
@@ -629,8 +629,8 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
 			const double diff = setTime - timeHour;
 			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
-			PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,true);
-		} else PrintSunriseSunsetTime(0,0,0,0,0,0,0,0,0,true);
+			PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,Navigator.dest->name);
+		} else PrintSunriseSunsetTime(0,0,0,0,0,0,0,0,0,Navigator.dest->name);
 	}
 }
 

@@ -43,7 +43,7 @@ void PrintAltitude(double altMt, double altFt);
 //void PrintTurnRate(double DegMin);
 void PrintDate(int day, int month, int year);
 void PrintTime(int hour, int minute, float second, short warning);
-void PrintSunriseSunsetTime(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, bool dest);
+void PrintSunriseSunsetTime(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, const char *dest);
 void PrintFixMode(int fixMode);
 void PrintNumOfSats(int activeSats, int satsInView);
 //void PrintDiluitions(float pDiluition, float hDiluition, float vDiluition);

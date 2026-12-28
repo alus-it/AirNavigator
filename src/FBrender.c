@@ -703,8 +703,9 @@ void PrintDate(int day, int month, int year) {
 	FBrenderBlitText(2,230,config.colorSchema.text,config.colorSchema.background,0,"Date: %2d/%02d/%4d",day,month,year);
 }
 
-void PrintSunriseSunsetTime(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, bool dest) {
-	FBrenderBlitText(30,dest? 70: 20,config.colorSchema.text,config.colorSchema.background,0,dest?"Sunrise and sunset of destination":"Sunrise and sunset of current location");
+void PrintSunriseSunsetTime(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, const char *dest) {
+	if(dest) FBrenderBlitText(30,70,config.colorSchema.text,config.colorSchema.background,0,"Sunrise and sunset of destination: %s",dest);
+	else FBrenderBlitText(30,20,config.colorSchema.text,config.colorSchema.background,0,"Sunrise and sunset of current location");
 	FBrenderBlitText(30,dest? 80: 30,config.colorSchema.text,config.colorSchema.background,0,"Sunrise:   %2d:%02d:%02d",riseH,riseM,(int)floor(riseS));
 	FBrenderBlitText(30,dest? 90: 40,config.colorSchema.text,config.colorSchema.background,0,"Sunset:    %2d:%02d:%02d",setH,setM,(int)floor(setS));
 	FBrenderBlitText(30,dest? 100: 50,config.colorSchema.text,config.colorSchema.background,0,"Remaining: %2d:%02d:%02d",hDiff,mDiff,(int)floor(sDiff));
