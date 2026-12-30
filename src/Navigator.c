@@ -584,10 +584,8 @@ void NavRedrawNavInfo(void) { // Redraw HSI screen when returning from main menu
 	}
 }
 
-void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning from main menu
+void NavRedrawEphemeridalInfo(void) { // Redraw ephemerides screen when returning from main menu
 	if(getMainStatus() != MAIN_DISPLAY_SUNRISE_SUNSET) return;
-	double lat = 0;
-	double lon = 0;
 	double riseTime = 0;
 	double setTime = 0;
 	int riseHour = 0;
@@ -608,10 +606,10 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	const int sec = gps.second;
 	const double timeHour = degMinSec2decimal(hour, min, sec);
 	PrintTime(hour,min,sec,gps.fixMode <= MODE_NO_FIX);
-	if(gps.day < 0 || gps.year < 2010) getClockDate(&year, &month, &day); // otherwise if GPS has no sense get date from internal clock
+	if(gps.day < 0 || gps.year < 2010) getClockDateUTC(&year, &month, &day); // otherwise if GPS has no sense get date from internal clock
 	if(gps.fixMode > MODE_NO_FIX) {
-		lat = Rad2Deg(gps.lat);
-		lon = Rad2Deg(gps.lon);
+		const double lat = Rad2Deg(gps.lat);
+		const double lon = Rad2Deg(gps.lon);
 		if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
 			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
@@ -621,17 +619,17 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	}
 	pthread_mutex_unlock(&gps.mutex);
 	PrintDate(day, month, year);
-	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,NULL);
+	PrintSunriseSunsetTimes(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,NULL);
 	if (Navigator.dest != NULL) { // There is a destination
-		lat = Rad2Deg(Navigator.dest->latitude);
-		lon = Rad2Deg(Navigator.dest->longitude);
+		const double lat = Rad2Deg(Navigator.dest->latitude);
+		const double lon = Rad2Deg(Navigator.dest->longitude);
 		if(calcSunriseSunset(lat,lon,day,month,year,&riseTime,&setTime) == SUN_RISES_AND_SETS) {
 			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
 			const double diff = setTime - timeHour;
 			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
-			PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,Navigator.dest->name);
-		} else PrintSunriseSunsetTime(0,0,0,0,0,0,0,0,0,Navigator.dest->name);
+			PrintSunriseSunsetTimes(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,Navigator.dest->name);
+		} else PrintSunriseSunsetTimes(0,0,0,0,0,0,0,0,0,Navigator.dest->name);
 	}
 }
 

@@ -456,8 +456,6 @@ void FillTriangle(const int ax, const int ay, const int bx, const int by, const 
 		if(coord[i][0]<w[0]) {w[0]=coord[i][0]; w[1]=coord[i][1];}
 		if(coord[i][0]>e[0]) {e[0]=coord[i][0]; e[1]=coord[i][1];}
 	}
-
-
 	if(w[0]!=n[0] && n[0]!=e[0] && w[0]!=s[0] && s[0]!=e[0]) {
 		double wnm=(double)(n[1]-w[1])/(double)(n[0]-w[0]);
 		double wnq=w[1]-wnm*w[0];
@@ -642,14 +640,6 @@ void PrintAltitude(double altMt, double altFt) {
 	FBrenderBlitText(screen.height+28,133,config.colorSchema.text,config.colorSchema.background,false,"%.0f Ft   %.0f m    ",altFt,altMt);
 }
 
-/*void PrintVerticalSpeed(double FtMin) {
-	FBrenderBlitText(2,42,config.colorSchema.text,config.colorSchema.background,str,false,"VS: %.0f Ft/min   ",FtMin);
-}
-
-void PrintTurnRate(double DegMin) {
-	FBrenderBlitText(2,52,config.colorSchema.text,config.colorSchema.background,str,false,"TR: %.2f Deg/min  ",DegMin);
-}*/
-
 void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double timeHours) {
 	if(screen.height != 240) {
 		switch(config.distUnit) {
@@ -703,12 +693,12 @@ void PrintDate(int day, int month, int year) {
 	FBrenderBlitText(2,230,config.colorSchema.text,config.colorSchema.background,0,"Date: %2d/%02d/%4d",day,month,year);
 }
 
-void PrintSunriseSunsetTime(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, const char *dest) {
-	if(dest) FBrenderBlitText(30,70,config.colorSchema.text,config.colorSchema.background,0,"Sunrise and sunset of destination: %s",dest);
-	else FBrenderBlitText(30,20,config.colorSchema.text,config.colorSchema.background,0,"Sunrise and sunset of current location");
-	FBrenderBlitText(30,dest? 80: 30,config.colorSchema.text,config.colorSchema.background,0,"Sunrise:   %2d:%02d:%02d",riseH,riseM,(int)floor(riseS));
-	FBrenderBlitText(30,dest? 90: 40,config.colorSchema.text,config.colorSchema.background,0,"Sunset:    %2d:%02d:%02d",setH,setM,(int)floor(setS));
-	FBrenderBlitText(30,dest? 100: 50,config.colorSchema.text,config.colorSchema.background,0,"Remaining: %2d:%02d:%02d",hDiff,mDiff,(int)floor(sDiff));
+void PrintSunriseSunsetTimes(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, const char *dest) {
+	if(dest) FBrenderBlitText(30,70,config.colorSchema.text,config.colorSchema.background,0,"Ephemerides of destination: %s",dest);
+	else FBrenderBlitText(30,20,config.colorSchema.text,config.colorSchema.background,0,"Ephemerides of current location");
+	FBrenderBlitText(30,dest? 80: 30,config.colorSchema.text,config.colorSchema.background,0,"Sunrise time UTC:   %2d:%02d:%02d",riseH,riseM,(int)floor(riseS));
+	FBrenderBlitText(30,dest? 90: 40,config.colorSchema.text,config.colorSchema.background,0,"Sunset time UTC:    %2d:%02d:%02d",setH,setM,(int)floor(setS));
+	FBrenderBlitText(30,dest? 100: 50,config.colorSchema.text,config.colorSchema.background,0,"Remaining time: %2d:%02d:%02d",hDiff,mDiff,(int)floor(sDiff));
 }
 
 void PrintNumOfSats(int activeSats, int satsInView) {

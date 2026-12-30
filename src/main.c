@@ -167,7 +167,7 @@ int main(int argc, char** argv) {
 				DrawButton(220,210,currFile != NULL,"    LOAD");
 				DrawButton(20,210,true,"Back to menu");
 			break;
-			case MAIN_DISPLAY_HSI: //Display HSI
+			case MAIN_DISPLAY_HSI: // Display HSI
 				NavRedrawNavInfo();
 				break;
 			case MAIN_DISPLAY_SUNRISE_SUNSET: // Display ephemerides

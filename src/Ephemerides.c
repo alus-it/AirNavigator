@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 30/12/2026
 // Description : Functions to manage sunrise and sunset times
 //============================================================================
 
@@ -14,7 +14,6 @@
 #include <stdlib.h>
 #include <time.h>
 #include <pthread.h>
-#include <sys/time.h>
 #include "Ephemerides.h"
 #include "AirCalc.h"
 #include "Configuration.h"
@@ -24,7 +23,7 @@ static double absAngleMod360(double angle);
 
 enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double *riseTime, double *setTime) {
 	const int dayOfYear = floor(275*month/9)-(floor((month+9)/12)*(1+floor((year-4*floor(year/4)+2)/3)))+day-30;
-	return calcSunriseSunsetDayOfYear(lat, lon, dayOfYear, config.sunZenith, config.timeZone, riseTime, setTime);
+	return calcSunriseSunsetDayOfYear(lat, lon, dayOfYear, config.sunZenith, 0, riseTime, setTime); // Times in UTC, use config.timeZone if needed
 }
 
 enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, double dayOfYear, double zenith, int localOffset, double *riseTime, double *setTime) {
@@ -55,10 +54,10 @@ enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, doubl
 }
 
 enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime) {
-	struct tm time_str;
-	long timestamp = time(NULL); //get current time
-	time_str = *localtime(&timestamp); //to obtain day of year
-	return calcSunriseSunsetDayOfYear(lat,lon,time_str.tm_yday,config.sunZenith,config.timeZone,riseTime,setTime);
+	const time_t timestamp = time(NULL); //get current time
+	struct tm t;
+	if(!gmtime_r(&timestamp, &t)) return EPHEMERIDES_ERROR; //to obtain day of year
+	return calcSunriseSunsetDayOfYear(lat,lon,t.tm_yday,config.sunZenith,0,riseTime,setTime); // Times in UTC
 }
 
 double absAngleMod360(double angle) { //to put angle in the range between 0 and 360
@@ -68,44 +67,14 @@ double absAngleMod360(double angle) { //to put angle in the range between 0 and 
 	return absangle;
 }
 
-void getClockDate(int *year, int *month, int *day) {
-	const long timestamp = time(NULL); //get current time
-	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
-	printLog("Date time from clock: %2d/%02d/%04d %02d:%02d:%02d\n", t.tm_mday, t.tm_mon+1, t.tm_year+1900, t.tm_hour, t.tm_min, t.tm_sec);
-	*year = t.tm_year + 1900;
-	*month = t.tm_mon + 1;
-	*day = t.tm_mday;
-}
-
-bool setClockDate(const int year, const int month, const int day) {
-	const long timestamp = time(NULL); //get current time
-	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
-	printLog("Date before sync: %2d/%02d/%04d\n", t.tm_mday, t.tm_mon+1, t.tm_year+1900);
-	t.tm_year = year-1900;
-	t.tm_mday = day;
-	t.tm_mon = month-1;
-	t.tm_isdst = -1;
-	const time_t nt = mktime(&t);
-	const struct timeval tv = {
-		.tv_sec = nt,
-		.tv_usec = 500000
-	};
-	return !settimeofday(&tv, NULL);
-}
-
-bool setClockTime(const int hour, const int minute, const int second) {
-	const long timestamp = time(NULL); //get current time
-	struct tm t = *localtime(&timestamp); //to obtain day, month, year, hour and minute
-	printLog("Time before sync: %02d:%02d:%02d\n", t.tm_hour, t.tm_min, t.tm_sec);
-	t.tm_hour = hour;
-	t.tm_min = minute;
-	t.tm_sec = second;
-	//t.tm_gmtoff = config.timeZone;
-	t.tm_isdst = -1;
-	const time_t nt = mktime(&t);
-	const struct timeval tv = {
-		.tv_sec = nt,
-		.tv_usec = 500000
-	};
-	return !settimeofday(&tv, NULL);
+void getClockDateUTC(int *year, int *month, int *day) {
+	const time_t timestamp = time(NULL); //get current time
+	struct tm t;
+	if(gmtime_r(&timestamp, &t)) {
+		*year = t.tm_year + 1900;
+		*month = t.tm_mon + 1;
+		*day = t.tm_mday;
+		return;
+	}
+	printLog("ERROR: unable to get UTC date from internal clock.\n");
 }

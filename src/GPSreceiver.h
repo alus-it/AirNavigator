@@ -84,8 +84,8 @@ bool GPSreceiverStart(void);
 void GPSreceiverStop(void);
 void GPSreceiverClose(void);
 
-bool updateDate(int newDay, int newMonth, int newYear, bool updateClock);
-void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithFix);
+bool updateDateTime(float timestamp, int newHour, int newMin, float newSec, int newDay, int newMonth, int newYear, bool syncClock);
+void updateTime(float timestamp, int newHour, int newMin, float newSec);
 void updateGroundSpeedAndDirection(float newSpeedKmh, float newSpeedKnots, float newTrueTrack, float newMagneticTrack);
 void updateSpeed(float newSpeedKnots);
 void updateNumOfTotalSatsInView(int totalSats);

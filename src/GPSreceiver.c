@@ -20,6 +20,7 @@
 #include <pthread.h>
 #include <fcntl.h>
 #include <time.h>
+#include <sys/time.h>
 #ifdef SERIAL_DEVICE
 #include <termios.h>
 #endif
@@ -312,49 +313,63 @@ void updateDiluition(float pDiluition, float hDiluition, float vDiluition) {
 	}
 }*/
 
-bool updateDate(int day, int month, int year, bool updateClock) {
-	if (!updateClock) {
-		pthread_mutex_lock(&gps.mutex);
-		const bool noNeedToUpdate = (gps.uncorrectedDay == day);
-		pthread_mutex_unlock(&gps.mutex);
-		if(noNeedToUpdate) return false;
-	}
-	if(year < 2000) year += 2000;
-	struct tm utc = {0};
-	utc.tm_year = year - 1900;
-	utc.tm_mon = month - 1;
-	utc.tm_mday = day;
-	time_t epoch = timegm(&utc);
-	epoch += (time_t)config.GPStimeDayCorrection * 86400; // 24 * 60 * 60 = 86400 seconds in a day
-	if (gmtime_r(&epoch, &utc) == NULL) {
-		printLog("ERROR: unable to convert corrected GPS date.\n");
-		return false;
-	}
+bool updateDateTime(float timestamp, int hour, int min, float sec, int day, int month, int year, bool syncClock) {
+	bool allOK = true;
 	pthread_mutex_lock(&gps.mutex);
-	gps.uncorrectedDay = day;
-	gps.day = utc.tm_mday;
-	gps.month = utc.tm_mon + 1;
-	gps.year = utc.tm_year + 1900;
-	if (updateClock) {
-		getClockDate(&year, &month, &day);
-		if (gps.day != day || gps.month != month || gps.year != year) setClockDate(gps.year, gps.month, gps.day);
+	if(gps.timestamp != timestamp  || syncClock) {
+		gps.timestamp = timestamp;
+		gps.hour = hour;
+		gps.minute = min;
+		gps.second = sec;
+		if (gps.uncorrectedDay != day || syncClock) {
+			if(year < 2000) year += 2000;
+			struct tm utc = {0};
+			utc.tm_year = year - 1900;
+			utc.tm_mon = month - 1;
+			utc.tm_mday = day;
+			utc.tm_hour = hour;
+			utc.tm_min = min;
+			utc.tm_sec = sec;
+			time_t epoch = timegm(&utc);
+			epoch += (time_t)config.GPStimeDayCorrection * 86400; // 24 * 60 * 60 = 86400 seconds in a day
+			if(gmtime_r(&epoch, &utc)) {
+				gps.uncorrectedDay = day;
+				gps.day = utc.tm_mday;
+				gps.month = utc.tm_mon + 1;
+				gps.year = utc.tm_year + 1900;
+				if(syncClock) {
+					const struct timeval tv = { .tv_sec = epoch, .tv_usec = 0 };
+					if(settimeofday(&tv, NULL)) printLog("Warning: unable to synchronize internal clock.");
+				}
+			} else {
+				printLog("ERROR: unable to convert corrected GPS date.\n");
+				allOK = false;
+			}
+		}
 	}
+	const bool warningNoFix = (gps.fixMode <= MODE_NO_FIX);
 	pthread_mutex_unlock(&gps.mutex);
-	if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
+	if(getMainStatus() == MAIN_DISPLAY_HSI) {
+		PrintTime(hour, min, sec, warningNoFix);
+		FBrenderFlush();
+	} else if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
 		NavRedrawEphemeridalInfo();
 		FBrenderFlush();
 	}
-	return true;
+	return allOK;
 }
 
-void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithFix) {
+void updateTime(float timestamp, int newHour, int newMin, float newSec) {
 	if(gps.timestamp == timestamp) return;
 	gps.timestamp = timestamp;
 	gps.hour = newHour;
 	gps.minute = newMin;
 	gps.second = newSec;
-	if(getMainStatus() == MAIN_DISPLAY_HSI || getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
-		PrintTime(newHour, newMin, newSec,!timeWithFix);
+	if(getMainStatus() == MAIN_DISPLAY_HSI) {
+		PrintTime(newHour, newMin, newSec, gps.fixMode <= MODE_NO_FIX);
+		FBrenderFlush();
+	} else if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
+		NavRedrawEphemeridalInfo();
 		FBrenderFlush();
 	}
 }

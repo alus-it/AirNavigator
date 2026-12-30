@@ -139,7 +139,7 @@ void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
 	if(NMEAparser.GGAfound || NMEAparser.RMCfound || NMEAparser.GSAfound) {
 		pthread_mutex_lock(&gps.mutex);
 		if(NMEAparser.GGAfound) {
-			updateTime(NMEAparser.newerTimestamp,NMEAparser.timeHour,NMEAparser.timeMin,NMEAparser.timeSec,false); //updateTime must be done always before of updatePosition
+			updateTime(NMEAparser.newerTimestamp,NMEAparser.timeHour,NMEAparser.timeMin,NMEAparser.timeSec); //updateTime must be done always before of updatePosition
 			posChanged = updatePosition(NMEAparser.latGra,NMEAparser.latMin,NMEAparser.latNorth,NMEAparser.lonGra,NMEAparser.lonMin,NMEAparser.lonEast);
 			altChanged = updateAltitude(NMEAparser.alt,NMEAparser.altUnit,NMEAparser.newerTimestamp);
 			updateNumOfTotalSatsInView(NMEAparser.SatsInView);
@@ -150,7 +150,7 @@ void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
 		}
 		if(NMEAparser.RMCfound) {
 			if(!NMEAparser.GGAfound) {
-				updateTime(NMEAparser.newerTimestamp,NMEAparser.timeHour,NMEAparser.timeMin,NMEAparser.timeSec,false); //updateTime must be done always before of updatePosition
+				updateTime(NMEAparser.newerTimestamp,NMEAparser.timeHour,NMEAparser.timeMin,NMEAparser.timeSec); //updateTime must be done always before of updatePosition
 				posChanged = updatePosition(NMEAparser.latGra,NMEAparser.latMin,NMEAparser.latNorth,NMEAparser.lonGra,NMEAparser.lonMin,NMEAparser.lonEast);
 			}
 			updateSpeed(NMEAparser.groundSpeedKnots);
@@ -220,8 +220,6 @@ static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int n
 			convertDecimal2DegMin(gps.latMinDecimal,&latMin,&latSec);
 			convertDecimal2DegMin(gps.lonMinDecimal,&lonMin,&lonSec);
 			PrintPosition(gps.latDeg,latMin,latSec,gps.isLatN,gps.lonDeg,lonMin,lonSec,gps.isLonE);
-		} else if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
-			//TODO: ....
 		}
 		BlackBoxRecordPos(gps.lat,gps.lon,gps.timestamp,gps.hour,gps.minute,gps.second,gps.day,gps.month,gps.year);
 		return true;
@@ -451,7 +449,7 @@ static bool parseGGA() {
 		if(timestamp > NMEAparser.newerTimestamp) {
 			NMEAparser.newerTimestamp = timestamp;
 			pthread_mutex_lock(&gps.mutex);
-			updateTime(timestamp,timeHour,timeMin,timeSec,true); //show the time
+			updateTime(timestamp,timeHour,timeMin,timeSec); //show the time
 			pthread_mutex_unlock(&gps.mutex);
 		}
 	}
@@ -470,8 +468,9 @@ static bool parseRMC() {
 	const float timestamp = timeHour*3600+timeMin*60+timeSec;
 	pthread_mutex_lock(&gps.mutex);
 	const bool dateChanged = (timeDay != gps.uncorrectedDay);
+	const bool firstValidRMCfound = isValid && !NMEAparser.firstValidRMCfound; // to force the first valid RMC to update also the internal clock
 	pthread_mutex_unlock(&gps.mutex);
-	if(dateChanged) { //change of date
+	if(dateChanged || firstValidRMCfound) { //change of date
 		NMEAparser.newerTimestamp = timestamp;
 		NMEAparser.timeDay = timeDay;
 		NMEAparser.timeMonth = timeMonth;
@@ -479,20 +478,16 @@ static bool parseRMC() {
 		NMEAparser.RMCfound = isValid;
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;
-		if(NMEAparser.firstValidRMCfound || !isValid) updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,false);
-		else { //enforce the first valid RMC to update also the internal clock
-			updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,true);
-			NMEAparser.firstValidRMCfound = true;
-		}
-		pthread_mutex_lock(&gps.mutex);
-		updateTime(timestamp,timeHour,timeMin,timeSec,isValid); //show the time
-		pthread_mutex_unlock(&gps.mutex);
+		updateDateTime(timestamp,timeHour,timeMin,timeSec,NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,firstValidRMCfound);
+		if (firstValidRMCfound) NMEAparser.firstValidRMCfound = true;
 	} else if(timestamp < NMEAparser.newerTimestamp) return false; //the sentence is old
 	else if(timestamp > NMEAparser.newerTimestamp) { //new sentence
 		NMEAparser.newerTimestamp = timestamp;
-		pthread_mutex_lock(&gps.mutex);
-		updateTime(timestamp,timeHour,timeMin,timeSec,isValid); //show the time
-		pthread_mutex_unlock(&gps.mutex);
+		if (!dateChanged) {
+			pthread_mutex_lock(&gps.mutex);
+			updateTime(timestamp,timeHour,timeMin,timeSec); //show the time
+			pthread_mutex_unlock(&gps.mutex);
+		}
 		NMEAparser.RMCfound = isValid;
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;
