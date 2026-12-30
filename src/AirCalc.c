@@ -79,7 +79,7 @@ double FtMin2ms(const double valueFtMin) {
 	return valueFtMin*FTMIN_MSEC;
 }
 
-double ms2FtMin(double valueMs) {
+double ms2FtMin(const double valueMs) {
 	return valueMs/FTMIN_MSEC;
 }
 
@@ -155,10 +155,7 @@ double calcGreatCircleRoute(const double lat1, const double lon1, const double l
 double calcGreatCircleCourse(const double lat1, const double lon1, const double lat2, const double lon2) { //not require pre-computation of distance
 	if(lat2 == M_PI_2) return TWO_PI; //we are going to N pole
 	if(lat2 == -M_PI_2) return M_PI; //we are going to S pole
-	if(lon1 == lon2) {
-			if(lat1 > lat2) return M_PI;
-			else return TWO_PI;
-	}
+	if(lon1 == lon2) return lat1 > lat2 ? M_PI : TWO_PI;
 	return absAngle(atan2(sin(lon1-lon2)*cos(lat2),cos(lat1)*sin(lat2)-sin(lat1)*cos(lat2)*cos(lon1-lon2)));
 }
 
@@ -208,11 +205,11 @@ double Deg2Rad(const double deg) {
 
 bool calcIntermediatePoint(const double lat1, const double lon1, const double lat2, const double lon2, const double atd, const double d, double *latI, double *lonI) {
 	if(atd > d) return false;
-	double A = sin(d-atd)/sin(d);
-	double B = sin(atd)/sin(d);
-	double x = A*cos(lat1)*cos(lon1)+B*cos(lat2)*cos(lon2);
-	double y = A*cos(lat1)*sin(lon1)+B*cos(lat2)*sin(lon2);
-	double z = A*sin(lat1)+ B*sin(lat2);
+	const double A = sin(d-atd)/sin(d);
+	const double B = sin(atd)/sin(d);
+	const double x = A*cos(lat1)*cos(lon1)+B*cos(lat2)*cos(lon2);
+	const double y = A*cos(lat1)*sin(lon1)+B*cos(lat2)*sin(lon2);
+	const double z = A*sin(lat1)+ B*sin(lat2);
 	*latI = atan2(z,sqrt(pow(x,TWO)+pow(y,TWO)));
 	*lonI = atan2(y,x);
 	return true;
@@ -269,16 +266,16 @@ void convertTimestamp2HourMinSec(const double timestamp, int *hour, int *min, do
 }
 
 double calcWindDirSpeed(const double crs, const double hd, const double tas, const double gs, double *ws) {
-	double diffSpeed = tas-gs;
-	double diffAngle = hd-crs;
+	const double diffSpeed = tas-gs;
+	const double diffAngle = hd-crs;
 	*ws = sqrt(pow(diffSpeed,TWO)+4*tas*gs*pow(sin(diffAngle/TWO),TWO));
-	double wd = crs+atan2(tas*sin(diffAngle),tas*cos(diffAngle)-gs); //assumes atan2(y,x), reverse arguments if your implementation has atan2(x,y) )
+	const double wd = crs+atan2(tas*sin(diffAngle),tas*cos(diffAngle)-gs); //assumes atan2(y,x), reverse arguments if your implementation has atan2(x,y) )
 	return absAngle(wd);
 }
 
 bool calcHeadingGroundSpeed(const double crs, const double wd, const double tas, const double ws, double *hd, double *gs) {
-	double diffAngle = wd-crs;
-	double swc = (ws/tas)*sin(diffAngle);
+	const double diffAngle = wd-crs;
+	const double swc = (ws/tas)*sin(diffAngle);
 	if(fabs(swc) > 1) return false; //course cannot be flown! wind too strong
 	else {
 		*hd = crs+asin(swc);
@@ -290,16 +287,15 @@ bool calcHeadingGroundSpeed(const double crs, const double wd, const double tas,
 }
 
 double calcCourseGroundSpeed(const double hd, const double wd, const double tas, const double ws, double *gs) {
-	double diffAngle = hd-wd;
+	const double diffAngle = hd-wd;
 	*gs = sqrt(pow(ws,TWO)+pow(tas,TWO)-TWO*ws*tas*cos(diffAngle));
-	double wca;
-	if(ws < tas) wca = asin((ws/(*gs))*sin(diffAngle)); //if the wind correction angle is less than 90 degrees
-	else wca = atan2(ws*sin(diffAngle),tas-ws*cos(diffAngle)); //general case formula
+	const double wca = ws < tas? asin((ws/(*gs))*sin(diffAngle)): //if the wind correction angle is less than 90 degrees
+		atan2(ws*sin(diffAngle),tas-ws*cos(diffAngle)); //general case formula
 	return absAngle(hd+wca);
 }
 
 void calcHeadCrossWindComp(const double ws, const double wd, const double rd, double *hw, double *xw) {
-	double diffAngle = wd-rd;
+	const double diffAngle = wd-rd;
 	*hw = ws*cos(diffAngle);	//tailwind negative
 	*xw = ws*sin(diffAngle);	//positive=wind from right
 }
