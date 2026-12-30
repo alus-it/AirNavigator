@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 30/12/2026
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
@@ -24,9 +24,7 @@
 #include "Navigator.h"
 #include "BlackBox.h"
 
-#ifndef VERSION
 #define VERSION "0.3.2"
-#endif
 
 typedef struct fileName {
 	int seqNo;             //sequence number
