@@ -233,15 +233,17 @@ Navigator
 	<takeOff diffAlt="50" />
 	<navParameters trackErrorTolerance="5" deptDistTolerance="1000" />
 	<sunZenith angle="96" />
+	<gpsTime dayCorrection="7168" />
 </navigator>
 * takeOff diffAlt: it is the difference of altitude that once detected together with a speed higher than the stall speed will be considered as the start of the flight.
 * trackErrorTolerance: if the track error (XTD) is smaller than trackErrorTolerance the navigator will use an easier calculation algorithm in order to be faster we are already in route.
 * deptDistTolerance: if we are at distance less than deptDistTolerance from our departure location than AirNavigator will consider us still at the departure and starting the flight, else it will consider us away from the departure and the flight already started to the next way point
 * sunZenith angle: it is the sun Zenith angle in degrees used to calculate sunrise and sunset times:
-	Official:	90° 50'
-	Civil:		96°
-	Nautical:	102°
+	Official:		90° 50'
+	Civil:			96°
+	Nautical:		102°
 	Astronomical:	108°
+* gpsTime dayCorrection: the correction in days added to GPS date to compensate GPS date rollover happened in 2019. The GPS rollover happens every 1024 weeks, so before 21-11-2038 (next GPS rollover) this value should be set to 7168 (1024 weeks * 7 days).
 
 Track Recorder
 <trackRecorder>
@@ -389,11 +391,12 @@ Version 0.3.1
 	Course Deviation Indicator scale sensitivity switched automatically between 5 and 0.3 NM
 	Course Deviation Indicator and his scale are displayed only when needed (only when flying on predefined route leg)
 	Bearing to next way point also displayed in the HSI
-	
-Verasion 0.3.2
+
+Version 0.3.2
 	Added dedicated screen Functions to show sunrise and sunset times
 	NMEA parser performance improvements and optimization
-	TODO: work in progress...
+	GPS date rollover bug fixed
+	Various other bugs fixed and improvements added
 
 
 CONTACTS
