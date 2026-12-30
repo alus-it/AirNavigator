@@ -7,7 +7,7 @@
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
 // Last change : 30/12/2026
-// Description : Reads from a NMEA serial device NMEA sentences and parse them
+// Description : Reads from GPS serial device NMEA sentences and parse them
 //============================================================================
 
 //#define SERIAL_DEVICE //to be enabled if reading from a real serial device
@@ -32,7 +32,6 @@
 #include "FBrender.h"
 #include "HSI.h"
 #include "BlackBox.h"
-#include "Ephemerides.h"
 #include "Navigator.h"
 
 struct GPSreceiverStruct {

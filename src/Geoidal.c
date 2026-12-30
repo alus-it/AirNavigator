@@ -6,13 +6,12 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 30/12/2026
 // Description : Estimates geoidal separation from WGS86 to main sea level
 //============================================================================
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 #include "Geoidal.h"
 
 #define GEOID_H 19
@@ -23,7 +22,7 @@
 
 static double interpolation2d(double x, double y, double z11, double z12, double z21, double z22);
 static double getEGM96data(int x, int y);
-static double WGS84toMSLdelta(double lat, double lon);
+static double WGS84toMSLdelta(const double lat, const double lon);
 
 static const short geoid_data[GEOID_H][GEOID_W] = { //From: www.gliding.ch/manuels/flarm_obstacle_v3.00_en.pdf Source: US NIMA Technical Report ref: DMA TR 8350.2 Table 6.1
 /*       -180,-170,...                                                            ,0,                                 ...,180   */
@@ -53,8 +52,8 @@ static double interpolation2d(double x, double y, double z11, double z12, double
 	return (z22*y*x+z12*(1-y)*x+z21*y*(1-x)+z11*(1-y)*(1-x)); //x and y must be between 0 and 1
 }
 
-static double WGS84toMSLdelta(double lat, double lon) { //It uses the data hard-coded in the table
-	int lati = (int)((90+lat)/10);
+static double WGS84toMSLdelta(const double lat, const double lon) { //It uses the data hard-coded in the table
+	const int lati = (int)((90+lat)/10);
 	int loni = (int)((180+lon)/10);
 	if(lati > GEOID_H || loni > GEOID_W || lati < 0 || loni < 0) return 0;
 	if(loni == GEOID_W) loni = 0;
@@ -105,10 +104,9 @@ bool GeoidalIsOpen() {
 }
 
 void GeoidalClose() {
-	if(egm96data != NULL) {
-		free(egm96data);
-		egm96data = NULL;
-	}
+	if(egm96data == NULL) return;
+	free(egm96data);
+	egm96data = NULL;
 }
 
 static double getEGM96data(int x, int y) {
