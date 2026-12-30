@@ -59,7 +59,7 @@ void BlackBoxStart(void) {
 	if(BlackBox.updateDist < MIN_DIST) BlackBox.updateDist = MIN_DIST;
 	const time_t currTime = time(NULL); //get current time from internal clock
 	struct tm time_str;
-	if(gmtime_r(&currTime, &time_str)) //to obtain day, month, year, hour and minute (UTC)
+	gmtime_r(&currTime, &time_str); //to obtain day, month, year, hour and minute (UTC)
 	BlackBox.cyear = time_str.tm_year+1900; //year time of creation of the track file
 	BlackBox.cmonth = time_str.tm_mon+1; //month
 	BlackBox.cday = time_str.tm_mday; //creation day

@@ -43,14 +43,8 @@ void closeLog(void) {
 }
 
 float getCurrentTime(void) {
+	const time_t currTime = time(NULL); //get current time
 	struct tm time_str;
-	long currTime = time(NULL); //get current time
-	time_str = *localtime(&currTime);
-	int n = time_str.tm_hour; //hour
-	float timeVal = n*3600;
-	n = time_str.tm_min; //minute
-	timeVal += n*60;
-	n = time_str.tm_sec;
-	timeVal += n;
-	return timeVal;
+	gmtime_r(&currTime, &time_str);
+	return time_str.tm_hour*3600 + time_str.tm_min*60 + time_str.tm_sec;
 }
