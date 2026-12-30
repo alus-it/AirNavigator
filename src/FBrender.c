@@ -698,7 +698,7 @@ void PrintSunriseSunsetTimes(int riseH, int riseM, double riseS, int setH, int s
 	else FBrenderBlitText(30,20,config.colorSchema.text,config.colorSchema.background,0,"Ephemerides of current location");
 	FBrenderBlitText(30,dest? 80: 30,config.colorSchema.text,config.colorSchema.background,0,"Sunrise time UTC:   %2d:%02d:%02d",riseH,riseM,(int)floor(riseS));
 	FBrenderBlitText(30,dest? 90: 40,config.colorSchema.text,config.colorSchema.background,0,"Sunset time UTC:    %2d:%02d:%02d",setH,setM,(int)floor(setS));
-	FBrenderBlitText(30,dest? 100: 50,config.colorSchema.text,config.colorSchema.background,0,"Remaining time: %2d:%02d:%02d",hDiff,mDiff,(int)floor(sDiff));
+	FBrenderBlitText(30,dest? 100: 50,config.colorSchema.text,config.colorSchema.background,0,"Remaining time:     %2d:%02d:%02d",hDiff,mDiff,(int)floor(sDiff));
 }
 
 void PrintNumOfSats(int activeSats, int satsInView) {

@@ -6,14 +6,13 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/12/2026
+// Last change : 30/12/2026
 // Description : Produces tracelogFiles as XML GPX files
 //============================================================================
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <math.h>
 #include "BlackBox.h"
 #include "Configuration.h"
 #include "AirCalc.h"
@@ -40,7 +39,7 @@ struct BlackBoxStruct {
 };
 
 static bool openRecordingFile(void);
-static void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec);
+static void recordPos(double lat, double lon, const float timestamp, const int year, const int month, const int day, const int hour, const int min, const float sec);
 
 static struct BlackBoxStruct BlackBox = {
 	.filename = NULL,
@@ -58,9 +57,9 @@ void BlackBoxStart(void) {
 	BlackBox.maxlon = -180;
 	BlackBox.updateDist = m2Rad(config.recordMinDist);
 	if(BlackBox.updateDist < MIN_DIST) BlackBox.updateDist = MIN_DIST;
+	const time_t currTime = time(NULL); //get current time from internal clock
 	struct tm time_str;
-	long currTime = time(NULL); //get current time from internal clock
-	time_str = *localtime(&currTime); //to obtain day, month, year, hour and minute
+	if(gmtime_r(&currTime, &time_str)) //to obtain day, month, year, hour and minute (UTC)
 	BlackBox.cyear = time_str.tm_year+1900; //year time of creation of the track file
 	BlackBox.cmonth = time_str.tm_mon+1; //month
 	BlackBox.cday = time_str.tm_mday; //creation day
@@ -111,7 +110,7 @@ bool BlackBoxIsPaused(void) {
 	return(BlackBox.status == BBS_PAUSED);
 }
 
-static void recordPos(double lat, double lon, float timestamp, int year, int month, int day, int hour, int min, float sec) {
+static void recordPos(double lat, double lon, const float timestamp, const int year, const int month, const int day, const int hour, const int min, const float sec) {
 	BlackBox.trackPointCounter++;
 	BlackBox.lastlat = lat;
 	BlackBox.lastlon = lon;
@@ -127,7 +126,7 @@ static void recordPos(double lat, double lon, float timestamp, int year, int mon
 	BlackBox.status = BBS_WAIT_OPT;
 }
 
-bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int min, float sec, int day, int month, int year) {
+bool BlackBoxRecordPos(const double lat, const double lon, const float timestamp, const int hour, const int min, const float sec, const int day, const int month, const int year) {
 	bool retval = false;
 	switch(BlackBox.status) {
 		case BBS_WAIT_FIX:
@@ -142,9 +141,7 @@ bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int mi
 				break;
 			}
 			if(deltaT >= config.recordTimeInterval) {
-				double deltaS;
-				deltaS = calcAngularDist(lat,lon,BlackBox.lastlat,BlackBox.lastlon);
-				if(deltaS >= BlackBox.updateDist) {
+				if(calcAngularDist(lat,lon,BlackBox.lastlat,BlackBox.lastlon) >= BlackBox.updateDist) {
 					recordPos(lat,lon,timestamp,year,month,day,hour,min,sec);
 					retval = true;
 				}
@@ -161,19 +158,19 @@ bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int mi
 	return retval;
 }
 
-bool BlackBoxRecordAlt(double alt) {
+bool BlackBoxRecordAlt(const double alt) {
 	if(BlackBox.status != BBS_WAIT_OPT) return false;
 	fprintf(BlackBox.tracklogFile,"<ele>%.1f</ele>\n",alt);
 	return true;
 }
 
-bool BlackBoxRecordSpeed(double speed) { //Speed in m/s
+bool BlackBoxRecordSpeed(const double speed) { //Speed in m/s
 	if(BlackBox.status != BBS_WAIT_OPT) return false;
 	fprintf(BlackBox.tracklogFile,"<speed>%.2f</speed>\n",speed);
 	return true;
 }
 
-bool BlackBoxRecordCourse(double course) {
+bool BlackBoxRecordCourse(const double course) {
 	if(BlackBox.status != BBS_WAIT_OPT) return false;
 	fprintf(BlackBox.tracklogFile,"<course>%.2f</course>\n",course);
 	return true;

@@ -298,17 +298,12 @@ static void updateDirection(float newTrueTrack, float magneticVar, bool isVarToE
 				if(timestamp > NMEAparser.dirTimestamp) deltaT = timestamp-NMEAparser.dirTimestamp;
 				else if(timestamp != NMEAparser.dirTimestamp) deltaT = timestamp+86400-NMEAparser.dirTimestamp;
 				else return;
-//				float deltaA=newTrueTrack-gps.trueTrack;
-//				gps.turnRateDegSec=deltaA/deltaT;
-//				gps.turnRateDegMin=gps.turnRateDegSec*60;
-//				if(getMainStatus()==MAIN_DISPLAY_HSI) PrintTurnRate(gps.turnRateDegMin);
 			}
 			gps.trueTrack = newTrueTrack;
 		} else {
 			if(gps.turnRateDegSec != 0) {
 				gps.turnRateDegSec = 0;
 				gps.turnRateDegMin = 0;
-//				if(getMainStatus()==MAIN_DISPLAY_HSI) PrintTurnRate(0);
 			}
 		}
 	}

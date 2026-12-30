@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/12/2013
+// Last change : 30/12/2013
 // Description : Produces tracelogFiles as XML GPX files
 //============================================================================
 
@@ -17,10 +17,10 @@
 
 void BlackBoxStart(void);
 bool BlackBoxIsStarted(void);
-bool BlackBoxRecordPos(double lat, double lon, float timestamp, int hour, int min, float sec, int day, int month, int year);
-bool BlackBoxRecordAlt(double altMt);
-bool BlackBoxRecordSpeed(double speedMTSec);
-bool BlackBoxRecordCourse(double course);
+bool BlackBoxRecordPos(const double lat, const double lon, const float timestamp, const int hour, const int min, const float sec, const int day, const int month, const int year);
+bool BlackBoxRecordAlt(const double altMt);
+bool BlackBoxRecordSpeed(const double speedMTSec);
+bool BlackBoxRecordCourse(const double course);
 bool BlackBoxCommit(void);
 void BlackBoxPause(void);
 bool BlackBoxIsPaused(void);
