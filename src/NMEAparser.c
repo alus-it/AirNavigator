@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/12/2026
+// Last change : 30/12/2026
 // Description : Parses NMEA sentences from a GPS device
 //============================================================================
 
@@ -450,7 +450,9 @@ static bool parseGGA() {
 		updateFixMode(MODE_NO_FIX); //show that there is no fix
 		if(timestamp > NMEAparser.newerTimestamp) {
 			NMEAparser.newerTimestamp = timestamp;
+			pthread_mutex_lock(&gps.mutex);
 			updateTime(timestamp,timeHour,timeMin,timeSec,true); //show the time
+			pthread_mutex_unlock(&gps.mutex);
 		}
 	}
 	return false;
@@ -466,11 +468,10 @@ static bool parseRMC() {
 	int timeDay = -1,timeMonth = -1,timeYear = -1;
 	if(!parseDate(NMEAparser.fields[9],&timeDay,&timeMonth,&timeYear)) return false; //Date
 	const float timestamp = timeHour*3600+timeMin*60+timeSec;
-	if(!NMEAparser.firstValidRMCfound && isValid) { //enforce the first valid RMC to update also the internal clock
-		updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,true);
-		NMEAparser.firstValidRMCfound = true;
-	}
-	if(timeDay != gps.uncorrectedDay) { //change of date
+	pthread_mutex_lock(&gps.mutex);
+	const bool dateChanged = (timeDay != gps.uncorrectedDay);
+	pthread_mutex_unlock(&gps.mutex);
+	if(dateChanged) { //change of date
 		NMEAparser.newerTimestamp = timestamp;
 		NMEAparser.timeDay = timeDay;
 		NMEAparser.timeMonth = timeMonth;
@@ -478,12 +479,20 @@ static bool parseRMC() {
 		NMEAparser.RMCfound = isValid;
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;
-		updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,false);
+		if(NMEAparser.firstValidRMCfound || !isValid) updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,false);
+		else { //enforce the first valid RMC to update also the internal clock
+			updateDate(NMEAparser.timeDay,NMEAparser.timeMonth,NMEAparser.timeYear,true);
+			NMEAparser.firstValidRMCfound = true;
+		}
+		pthread_mutex_lock(&gps.mutex);
 		updateTime(timestamp,timeHour,timeMin,timeSec,isValid); //show the time
+		pthread_mutex_unlock(&gps.mutex);
 	} else if(timestamp < NMEAparser.newerTimestamp) return false; //the sentence is old
 	else if(timestamp > NMEAparser.newerTimestamp) { //new sentence
 		NMEAparser.newerTimestamp = timestamp;
+		pthread_mutex_lock(&gps.mutex);
 		updateTime(timestamp,timeHour,timeMin,timeSec,isValid); //show the time
+		pthread_mutex_unlock(&gps.mutex);
 		NMEAparser.RMCfound = isValid;
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;

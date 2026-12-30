@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/12/2026
+// Last change : 30/12/2026
 // Description : Reads from a NMEA serial device NMEA sentences and parse them
 //============================================================================
 
@@ -32,6 +32,7 @@
 #include "HSI.h"
 #include "BlackBox.h"
 #include "Ephemerides.h"
+#include "Navigator.h"
 
 struct GPSreceiverStruct {
 	pthread_t thread;
@@ -312,20 +313,24 @@ void updateDiluition(float pDiluition, float hDiluition, float vDiluition) {
 }*/
 
 bool updateDate(int day, int month, int year, bool updateClock) {
-	if(!updateClock && gps.uncorrectedDay == day) return false;
+	if (!updateClock) {
+		pthread_mutex_lock(&gps.mutex);
+		const bool noNeedToUpdate = (gps.uncorrectedDay == day);
+		pthread_mutex_unlock(&gps.mutex);
+		if(noNeedToUpdate) return false;
+	}
 	if(year < 2000) year += 2000;
 	struct tm utc = {0};
 	utc.tm_year = year - 1900;
 	utc.tm_mon = month - 1;
 	utc.tm_mday = day;
 	time_t epoch = timegm(&utc);
-	printLog("Original epoch: %ld\n", epoch);
 	epoch += (time_t)config.GPStimeDayCorrection * 86400; // 24 * 60 * 60 = 86400 seconds in a day
-	printLog("Corrected epoch: %ld\n", epoch);
 	if (gmtime_r(&epoch, &utc) == NULL) {
 		printLog("ERROR: unable to convert corrected GPS date.\n");
 		return false;
 	}
+	pthread_mutex_lock(&gps.mutex);
 	gps.uncorrectedDay = day;
 	gps.day = utc.tm_mday;
 	gps.month = utc.tm_mon + 1;
@@ -334,38 +339,23 @@ bool updateDate(int day, int month, int year, bool updateClock) {
 		getClockDate(&year, &month, &day);
 		if (gps.day != day || gps.month != month || gps.year != year) setClockDate(gps.year, gps.month, gps.day);
 	}
+	pthread_mutex_unlock(&gps.mutex);
 	if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
-		//TODO: ....
+		NavRedrawEphemeridalInfo();
+		FBrenderFlush();
 	}
 	return true;
 }
 
 void updateTime(float timestamp, int newHour, int newMin, float newSec, bool timeWithFix) {
-	if(gps.timestamp != timestamp) {
-		gps.timestamp = timestamp;
-		gps.hour = newHour;
-		gps.minute = newMin;
-		gps.second = newSec;
-		if(getMainStatus() == MAIN_DISPLAY_HSI) {
-			PrintTime(gps.hour,gps.minute,gps.second,!timeWithFix);
-			FBrenderFlush();
-		} else if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
-			//TODO: ....
-
-			// Arrival location
-			// Remaining time to sunset or to sunrise
-			// Sunrise time, sunset time
-
-			// Current location
-			// Remaining time to sunset or to sunrise
-			// Sunrise time, sunset time
-
-			// Departure location
-			// Remaining time to sunset or to sunrise
-			// Sunrise time, sunset time
-
-			//FBrenderFlush();
-		}
+	if(gps.timestamp == timestamp) return;
+	gps.timestamp = timestamp;
+	gps.hour = newHour;
+	gps.minute = newMin;
+	gps.second = newSec;
+	if(getMainStatus() == MAIN_DISPLAY_HSI || getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
+		PrintTime(newHour, newMin, newSec,!timeWithFix);
+		FBrenderFlush();
 	}
 }
 

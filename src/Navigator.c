@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/12/2026
+// Last change : 30/12/2026
 // Description : Navigation manager
 //============================================================================
 
@@ -608,6 +608,7 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 	const int sec = gps.second;
 	const double timeHour = degMinSec2decimal(hour, min, sec);
 	PrintTime(hour,min,sec,gps.fixMode <= MODE_NO_FIX);
+	if(gps.day < 0 || gps.year < 2010) getClockDate(&year, &month, &day); // otherwise if GPS has no sense get date from internal clock
 	if(gps.fixMode > MODE_NO_FIX) {
 		lat = Rad2Deg(gps.lat);
 		lon = Rad2Deg(gps.lon);
@@ -617,7 +618,7 @@ void NavRedrawEphemeridalInfo(void) { //Redraw ephemerides screen when returning
 			const double diff = setTime - timeHour;
 			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
 		}
-	} else if(gps.day < 0 || gps.year < 2010) getClockDate(&year, &month, &day); // otherwise if GPS has no sense get date from internal clock
+	}
 	pthread_mutex_unlock(&gps.mutex);
 	PrintDate(day, month, year);
 	PrintSunriseSunsetTime(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,NULL);
