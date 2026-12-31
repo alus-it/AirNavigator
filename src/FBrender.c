@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 31/12/2026
 // Description : FrameBuffer renderer
 //============================================================================
 
@@ -110,9 +110,9 @@ void FBrenderClose(void) {
 	FBrender.isOpen = false;
 }
 
-void FBrenderClear(int aFromY, int aNrLines, unsigned short aColor) {
+void FBrenderClear(const int aFromY, const int aNrLines, const unsigned short aColor) {
 	unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+aFromY*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
-	unsigned short *endp = ptr+aNrLines*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/16);
+	unsigned short * const endp = ptr+aNrLines*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/16);
 	while(ptr < endp) {
 		*ptr++ = aColor;
 		*ptr++ = aColor;
@@ -121,7 +121,7 @@ void FBrenderClear(int aFromY, int aNrLines, unsigned short aColor) {
 	}
 }
 
-inline void FBrenderPutPixel(int x, int y, unsigned short color) {
+inline void FBrenderPutPixel(const int x, const int y, const unsigned short color) {
 	unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
 	ptr += x;
 	*ptr = color;
@@ -227,7 +227,7 @@ static const unsigned char asciiTable[] = {
 	0x78,0x46,0x41,0x46,0x78
 };
 
-void FBrenderBlitCharacter(int x, int y, unsigned short aColor, unsigned short aBackColor, char character) {
+void FBrenderBlitCharacter(const int x, const int y, const unsigned short aColor, const unsigned short aBackColor, char character) {
 	unsigned char data0,data1,data2,data3,data4;
 	if(x < 0||y < 0) return;
 	if(x > screen.width-CHAR_WIDTH-1||y > screen.height-7) return;
@@ -240,7 +240,7 @@ void FBrenderBlitCharacter(int x, int y, unsigned short aColor, unsigned short a
 	data4 = *aptr;
 	register unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
 	ptr += x;
-	register unsigned short *endp = ptr+CHAR_WIDTH*screen.width;
+	register unsigned short * const endp = ptr+CHAR_WIDTH*screen.width;
 	while(ptr < endp) {
 		if(data0&1) *ptr++ = aColor;
 		else *ptr++ = aBackColor;
@@ -261,7 +261,7 @@ void FBrenderBlitCharacter(int x, int y, unsigned short aColor, unsigned short a
 	}
 }
 
-void FBrenderBlitCharacterItalic(int x, int y, unsigned short aColor, unsigned short aBackColor, char character) {
+void FBrenderBlitCharacterItalic(const int x, const int y, const unsigned short aColor, const unsigned short aBackColor, char character) {
 	unsigned char data0,data1,data2,data3,data4;
 	if(x < 0||y < 0) return;
 	if(x > screen.width-CHAR_WIDTH-1||y > screen.height-7) return;
@@ -274,7 +274,7 @@ void FBrenderBlitCharacterItalic(int x, int y, unsigned short aColor, unsigned s
 	data4 = *aptr;
 	register unsigned short *ptr = (unsigned short*)(FBrender.fbbackp+y*((FBrender.vinfo.xres*FBrender.vinfo.bits_per_pixel)/8));
 	ptr += x;
-	register unsigned short *endp = ptr+CHAR_WIDTH*screen.width;
+	register unsigned short * const endp = ptr+CHAR_WIDTH*screen.width;
 	while(ptr < endp) {
 		if(data0&1) *ptr++ = aColor;
 		else *ptr++ = aBackColor;
@@ -295,7 +295,7 @@ void FBrenderBlitCharacterItalic(int x, int y, unsigned short aColor, unsigned s
 	}
 }
 
-int FBrenderBlitText(int x, int y, unsigned short aColor, unsigned short aBackColor, bool italic, const char* args, ...) {
+int FBrenderBlitText(int x, int y, const unsigned short aColor, const unsigned short aBackColor, const bool italic, const char* const args, ...) {
 	if(args == NULL) return -1;
 	va_list arg;
 	va_start(arg,args);
@@ -344,7 +344,7 @@ static unsigned long FixSqrt(unsigned long x) {
 	return r;
 }
 
-void DrawHorizontalLine(int X, int Y, int width, unsigned short color) {
+void DrawHorizontalLine(int X, const int Y, const int width, const unsigned short color) {
 	register int w = width; // in pixels
 	if(Y < FBrender.iClipTop) return;
 	if(Y >= FBrender.iClipBottom) return;
@@ -356,7 +356,7 @@ void DrawHorizontalLine(int X, int Y, int width, unsigned short color) {
 	while(w-- > 0) FBrenderPutPixel(X++,Y,color); // put the pixels...
 }
 
-void FillCircle(int cx, int cy, int aRad, unsigned short color) {
+void FillCircle(const int cx, const int cy, const int aRad, const unsigned short color) {
 	int y;
 	for(y = cy-aRad;y <= cy+aRad;++y) {
 		register unsigned long tmp;
@@ -366,15 +366,15 @@ void FillCircle(int cx, int cy, int aRad, unsigned short color) {
 	}
 }
 
-void PutLinePoint(int x, int y, unsigned short color, int width) {
+void PutLinePoint(const int x, const int y, const unsigned short color, const int width) {
 	if(width > 1) FillCircle(x,y,width,color);
 	else FBrenderPutPixel(x,y,color);
 }
 
-void DrawTwoPointsLine(int ax, int ay, int bx, int by, unsigned short color) {
+void DrawTwoPointsLine(const int ax, const int ay, const int bx, const int by, const unsigned short color) {
 	if(ax != bx) { //non vertical line
-		double m = (double)(by-ay)/(double)(bx-ax);
-		double q = ay-m*ax;
+		const double m = (double)(by-ay)/(double)(bx-ax);
+		const double q = ay-m*ax;
 		if(m < -1 || m > 1) {
 			int y;
 			if(by > ay) for(y = ay;y < by;y++) FBrenderPutPixel(((int)round((y-q)/m)),y,color);
@@ -391,12 +391,13 @@ void DrawTwoPointsLine(int ax, int ay, int bx, int by, unsigned short color) {
 	}
 }
 
-void FillRect(int ulx, int uly, int drx, int dry, unsigned short color) {
-	int y,lenght = drx-ulx;
+void FillRect(const int ulx, const int uly, const int drx, const int dry, const unsigned short color) {
+	int y;
+	const int lenght = drx-ulx;
 	for(y = uly;y <= dry;y++) DrawHorizontalLine(ulx,y,lenght,color);
 }
 
-void DrawButton(int x, int y, bool active, const char* label, ...) {
+void DrawButton(const int x, const int y, const bool active, const char* const label, ...) {
 	FillRect(x,y,x+180,y+30,active?config.colorSchema.buttonEnabled:config.colorSchema.buttonDisabled);
 	FBrenderBlitText(x+10,y+10,active?config.colorSchema.buttonLabelEnabled:config.colorSchema.buttonLabelDisabled,active?config.colorSchema.buttonEnabled:config.colorSchema.buttonDisabled,!active,label);
 }
@@ -504,14 +505,14 @@ void FillTriangle(const int ax, const int ay, const int bx, const int by, const 
 	}
 }*/
 
-void PrintPosition(int latD, int latM, double latS, short N, int lonD, int lonM, double lonS, short E) {
+void PrintPosition(const int latD, const int latM, const double latS, const short N, const int lonD, const int lonM, const double lonS, const short E) {
 	if(screen.height != 240) {
 		FBrenderBlitText(screen.height+28,2,config.colorSchema.text,config.colorSchema.background,false,"%3d %2d' %6.3f\" %c ",latD,latM,latS,N?'N':'S');
 		FBrenderBlitText(screen.height+28,12,config.colorSchema.text,config.colorSchema.background,false,"%3d %2d' %6.3f\" %c ",lonD,lonM,lonS,E?'E':'W');
 	}
 }
 
-void PrintSpeed(double speedKmh, double speedKnots) {
+void PrintSpeed(const double speedKmh, const double speedKnots) {
 	if(screen.height != 240) {
 		switch(config.speedUnit) {
 			case KNOTS:
@@ -537,7 +538,7 @@ void PrintSpeed(double speedKmh, double speedKnots) {
 	}
 }
 
-void PrintNavStatus(int navStatus, const char* WPname) {
+void PrintNavStatus(const int navStatus, const char* const WPname) {
 	char* statusName = NULL;
 	switch((enum navigatorStatus)navStatus) {
 			case NAV_STATUS_NOT_INIT:         statusName = strdup("Nav not set   "); break;
@@ -563,7 +564,7 @@ void PrintNavStatus(int navStatus, const char* WPname) {
 	if(statusName) free(statusName);
 }
 
-void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours) {
+void PrintNavRemainingDistWP(const double distKm, const double averageSpeedKmh, const double hours) {
 	if(screen.height != 240) {
 		switch(config.distUnit) { //Distance To Go
 			case NM:
@@ -608,7 +609,7 @@ void PrintNavRemainingDistWP(double distKm, double averageSpeedKmh, double hours
 		else FBrenderBlitText(screen.height+28,102,config.colorSchema.text,config.colorSchema.background,0,"--:--    ");
 }
 
-void PrintNavDTG(double distRad) { //Distance To Go
+void PrintNavDTG(const double distRad) { //Distance To Go
 	switch(config.distUnit) {
 		case NM:
 			FBrenderBlitText(screen.height+28,72,config.colorSchema.text,config.colorSchema.background,false,"DTG: %7.3f NM    ",Rad2Nm(distRad));
@@ -622,7 +623,7 @@ void PrintNavDTG(double distRad) { //Distance To Go
 	}
 }
 
-void PrintNavTrackATD(double atdRad) {
+void PrintNavTrackATD(const double atdRad) {
 	if(screen.height != 240) switch(config.distUnit) {
 		case NM:
 			FBrenderBlitText(screen.height+28,82,config.colorSchema.text,config.colorSchema.background,false,"ATD: %7.3f NM  ",Rad2Nm(atdRad));
@@ -636,11 +637,11 @@ void PrintNavTrackATD(double atdRad) {
 	}
 }
 
-void PrintAltitude(double altMt, double altFt) {
+void PrintAltitude(const double altMt, const double altFt) {
 	FBrenderBlitText(screen.height+28,133,config.colorSchema.text,config.colorSchema.background,false,"%.0f Ft   %.0f m    ",altFt,altMt);
 }
 
-void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double timeHours) {
+void PrintNavRemainingDistDST(const double distKm, const double averageSpeedKmh, double timeHours) {
 	if(screen.height != 240) {
 		switch(config.distUnit) {
 			case NM:
@@ -685,15 +686,15 @@ void PrintNavRemainingDistDST(double distKm, double averageSpeedKmh, double time
 	} else FBrenderBlitText(screen.height+28,192,config.colorSchema.text,config.colorSchema.background,0,"ETA: --:--:--    "); //Estimated Time of Arrival
 }
 
-void PrintTime(int hour, int minute, float second, short warning) {
+void PrintTime(const int hour, const int minute, const float second, const short warning) {
 	FBrenderBlitText(screen.height+28,240,warning?config.colorSchema.warning:config.colorSchema.ok,config.colorSchema.background,false,"UTC: %02d:%02d:%02.0f",hour,minute,second);
 }
 
-void PrintDate(int day, int month, int year) {
+void PrintDate(const int day, const int month, const int year) {
 	FBrenderBlitText(2,230,config.colorSchema.text,config.colorSchema.background,0,"Date: %2d/%02d/%4d",day,month,year);
 }
 
-void PrintSunriseSunsetTimes(int riseH, int riseM, double riseS, int setH, int setM, double setS, int hDiff, int mDiff, double sDiff, const char *dest) {
+void PrintSunriseSunsetTimes(const int riseH, const int riseM, const double riseS, const int setH, const int setM, const double setS, const int hDiff, const int mDiff, const double sDiff, const char * const dest) {
 	if(dest) FBrenderBlitText(30,70,config.colorSchema.text,config.colorSchema.background,0,"Ephemerides of destination: %s",dest);
 	else FBrenderBlitText(30,20,config.colorSchema.text,config.colorSchema.background,0,"Ephemerides of current location");
 	FBrenderBlitText(30,dest? 80: 30,config.colorSchema.text,config.colorSchema.background,0,"Sunrise time UTC:   %2d:%02d:%02d",riseH,riseM,(int)floor(riseS));
@@ -701,7 +702,7 @@ void PrintSunriseSunsetTimes(int riseH, int riseM, double riseS, int setH, int s
 	FBrenderBlitText(30,dest? 100: 50,config.colorSchema.text,config.colorSchema.background,0,"Remaining time:     %2d:%02d:%02d",hDiff,mDiff,(int)floor(sDiff));
 }
 
-void PrintNumOfSats(int activeSats, int satsInView) {
+void PrintNumOfSats(const int activeSats, const int satsInView) {
 	unsigned short color;
 	if(activeSats > 3) color = config.colorSchema.ok; //green
 	else if(activeSats == 3) color = config.colorSchema.warning; //yellow
@@ -709,7 +710,7 @@ void PrintNumOfSats(int activeSats, int satsInView) {
 	FBrenderBlitText(screen.height+28,250,color,config.colorSchema.background,false,"SAT: %2d/%2d",activeSats,satsInView);
 }
 
-void PrintFixMode(int fixMode) {
+void PrintFixMode(const int fixMode) {
 	switch((enum GPSmode)fixMode) {
 		case MODE_GPS_FIX: FBrenderBlitText(screen.height+28,260,config.colorSchema.warning,config.colorSchema.background,false,"FIX: GPS Fix"); break;
 		case MODE_3D_FIX: FBrenderBlitText(screen.height+28,260,config.colorSchema.ok,config.colorSchema.background,false,"FIX: 3D mode"); break;
