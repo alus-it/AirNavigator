@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 30/12/2026
+// Last change : 31/12/2026
 // Description : Navigation manager
 //============================================================================
 
@@ -70,7 +70,7 @@ static struct NavigatorStruct Navigator = {
 };
 
 static void NavConfigure(void) {
-	int oldStatus = Navigator.status;
+	const int oldStatus = Navigator.status;
 	Navigator.status = NAV_STATUS_NAV_BUSY;
 	Navigator.prevWpAvgSpeed = config.cruiseSpeed;
 	Navigator.prevTotAvgSpeed = config.cruiseSpeed;
@@ -78,7 +78,7 @@ static void NavConfigure(void) {
 	else Navigator.status = oldStatus;
 }
 
-static short NavCalculateRoute(bool addReversedRoute) {
+static short NavCalculateRoute(const bool addReversedRoute) {
 	if(Navigator.routeLogPath == NULL) return -6;
 	if(Navigator.status == NAV_STATUS_NO_ROUTE_SET) Navigator.status = NAV_STATUS_NAV_BUSY;
 	else if(Navigator.status != NAV_STATUS_NAV_BUSY) return -1;
@@ -103,14 +103,14 @@ static short NavCalculateRoute(bool addReversedRoute) {
 		do {
 			Navigator.currWP-> initialCourse = calcGreatCircleRoute(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> latitude,Navigator.currWP-> longitude,&Navigator.currWP-> dist);
 			Navigator.currWP-> finalCourse = calcGreatCircleFinalCourse(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> latitude,Navigator.currWP-> longitude);
-			double remainDistance = Rad2Km(Navigator.currWP-> dist);
+			const double remainDistance = Rad2Km(Navigator.currWP-> dist);
 			Navigator.totalDistKm += remainDistance;
 			fprintf(Navigator.routeLog,"* Travel from %s to %s\n",Navigator.currWP-> prev-> name,Navigator.currWP-> name);
 			fprintf(Navigator.routeLog,"Initial course to WP: %07.3f°\n",Rad2Deg(Navigator.currWP-> initialCourse));
 			fprintf(Navigator.routeLog,"Final   course to WP: %07.3f°\n",Rad2Deg(Navigator.currWP-> finalCourse));
 			fprintf(Navigator.routeLog,"Horizontal distance to WP is: %.3f Km\n",remainDistance);
 			if(Navigator.currWP-> prev != Navigator.dept) calcBisector(Navigator.currWP-> prev-> finalCourse,Navigator.currWP-> initialCourse,&Navigator.currWP-> prev-> bisector1,&Navigator.currWP-> prev-> bisector2); //calc bisectors for prev WP
-			double timeHours = remainDistance/config.cruiseSpeed; //hours
+			const double timeHours = remainDistance/config.cruiseSpeed; //hours
 			if(Navigator.currWP == Navigator.dept-> next) {
 				Navigator.WPreaminDist = remainDistance;
 				Navigator.WPaverageSpeed = config.cruiseSpeed;
@@ -122,16 +122,16 @@ static short NavCalculateRoute(bool addReversedRoute) {
 			fprintf(Navigator.routeLog,"Flight time to WP: %2d:%02d:%02d\n",hours,mins,(int)secs);
 			fprintf(Navigator.routeLog,"Initial altitude: %.0f m  %.0f Ft\n",Navigator.currWP-> prev-> altitude,m2Ft(Navigator.currWP-> prev-> altitude));
 			fprintf(Navigator.routeLog,"Final altitude: %.0f m  %.0f Ft\n",Navigator.currWP-> altitude,m2Ft(Navigator.currWP-> altitude));
-			double altDiff = Navigator.currWP-> altitude-Navigator.currWP-> prev-> altitude;
-			double slope = altDiff/1000/remainDistance;
+			const double altDiff = Navigator.currWP-> altitude-Navigator.currWP-> prev-> altitude;
+			const double slope = altDiff/1000/remainDistance;
 			fprintf(Navigator.routeLog,"Slope: %.2f %%\n",slope*100);
-			double climb = altDiff/(timeHours*3600); // m/s
+			const double climb = altDiff/(timeHours*3600); // m/s
 			fprintf(Navigator.routeLog,"Estimated climb rate: %.2f m/s  %.0f Ft/min\n\n",climb,ms2FtMin(climb)); //just to have an idea
 			Navigator.currWP = Navigator.currWP-> next;
 		} while(Navigator.currWP != NULL);
 		fprintf(Navigator.routeLog,"TOTAL distance from departure along all WPs to Navigator.destination is: %.3f Km\n",Navigator.totalDistKm);
 		Navigator.trueCourse = Navigator.dept-> next-> initialCourse;
-		double totalTimeHours = Navigator.totalDistKm/config.cruiseSpeed;
+		const double totalTimeHours = Navigator.totalDistKm/config.cruiseSpeed;
 		int hours,mins;
 		double secs;
 		convertDecimal2DegMinSec(totalTimeHours,&hours,&mins,&secs);
@@ -143,7 +143,7 @@ static short NavCalculateRoute(bool addReversedRoute) {
 		Navigator.TotArrivalTime = Navigator.TotArrivalTime/3600+totalTimeHours; //hours, in order to obtain the ETA
 		Navigator.TotRemainDist = Navigator.totalDistKm;
 		Navigator.TotAverageSpeed = config.cruiseSpeed;
-		double fuelNeeded = config.fuelConsumption*totalTimeHours;
+		const double fuelNeeded = config.fuelConsumption*totalTimeHours;
 		fprintf(Navigator.routeLog,"TOTAL fuel needed: %.2f liters\n\n",fuelNeeded);
 		Navigator.currWP = Navigator.dept-> next;
 	} else //Navigator.numWayPoints==1
@@ -154,12 +154,12 @@ static short NavCalculateRoute(bool addReversedRoute) {
 	return 1;
 }
 
-int NavLoadFlightPlan(char* GPXfile) {
+int NavLoadFlightPlan(char * const GPXfile) {
 	if(GPXfile == NULL) return -1;
 	if(Navigator.status == NAV_STATUS_NOT_INIT) NavConfigure();
 	if(Navigator.status == NAV_STATUS_NOT_INIT) return -2;
 	NavClearRoute();
-	node_t* root = roxml_load_doc(GPXfile);
+	node_t* const root = roxml_load_doc(GPXfile);
 	if(root == NULL) {
 		printLog("ERROR no such file '%s'\n",GPXfile);
 		return -4;
@@ -234,10 +234,9 @@ int NavLoadFlightPlan(char* GPXfile) {
 	return wpcounter;
 }
 
-bool NavAddWayPoint(double latWP, double lonWP, double altWPmt, const char* WPname) {
+bool NavAddWayPoint(const double latWP, const double lonWP, const double altWPmt, const char* WPname) {
 	if(Navigator.status != NAV_STATUS_NO_ROUTE_SET) return false;
-	wayPoint newWP;
-	newWP = (wayPoint)malloc(sizeof(struct wp));
+	wayPoint const newWP = (wayPoint)malloc(sizeof(struct wp));
 	if (!newWP) return false;
 	newWP-> name = strdup(WPname);
 	newWP-> latitude = latWP;
@@ -318,7 +317,7 @@ void NavClose(void) {
 	Navigator.status = NAV_STATUS_NOT_INIT;
 }
 
-static void NavFindNextWP(double lat, double lon) {
+static void NavFindNextWP(const double lat, const double lon) {
 	if(Navigator.status != NAV_STATUS_TO_START_NAV && Navigator.status != NAV_STATUS_WAIT_FIX) return;
 	if(Navigator.numWayPoints == 1) {
 		Navigator.currWP = Navigator.dest;
@@ -383,7 +382,7 @@ void NavStartNavigation() {
 	pthread_mutex_unlock(&gps.mutex);
 }
 
-static void updateDtgEteEtaAs(double atd, float timestamp, double remainDist) {
+static void updateDtgEteEtaAs(const double atd, const float timestamp, const double remainDist) {
 	if(timestamp > Navigator.currWP-> prev-> arrTimestamp) { //to avoid infinite, null or negative speed and time
 		Navigator.WPreaminDist = Rad2Km(remainDist); //Km
 		if(atd >= 0) {
@@ -394,7 +393,7 @@ static void updateDtgEteEtaAs(double atd, float timestamp, double remainDist) {
 		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNavRemainingDistWP(Navigator.WPreaminDist,Navigator.WPaverageSpeed,Navigator.WPremaingTime);
 	}
 	if(timestamp > Navigator.dept-> arrTimestamp) {
-		double totCoveredDistKm = Navigator.prevWPsTotDist+Rad2Km(atd);
+		const double totCoveredDistKm = Navigator.prevWPsTotDist+Rad2Km(atd);
 		if(atd >= 0) {
 			Navigator.TotAverageSpeed = ms2Kmh((totCoveredDistKm*1000)/(timestamp-Navigator.dept-> arrTimestamp)); //Km/h
 			Navigator.prevTotAvgSpeed = Navigator.TotAverageSpeed;
@@ -406,7 +405,7 @@ static void updateDtgEteEtaAs(double atd, float timestamp, double remainDist) {
 	}
 }
 
-void NavUpdatePosition(double lat, double lon, double altMt, double speedKmh, float timestamp) {
+void NavUpdatePosition(const double lat, const double lon, const double altMt, const double speedKmh, const float timestamp) {
 	//TODO: somewhere here update ephemerides
 	switch(Navigator.status) {
 		case NAV_STATUS_NOT_INIT:
@@ -641,9 +640,9 @@ void NavSkipCurrentWayPoint(void) {
 			return;
 		}
 		pthread_mutex_lock(&gps.mutex);
-		double lat = gps.lat;
-		double lon = gps.lon;
-		float timestamp = gps.timestamp;
+		const double lat = gps.lat;
+		const double lon = gps.lon;
+		const float timestamp = gps.timestamp;
 		pthread_mutex_unlock(&gps.mutex);
 		Navigator.currWP-> arrTimestamp = timestamp; //we put the arrival timestamp when we skip it
 		double atd;

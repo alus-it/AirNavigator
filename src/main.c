@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 30/12/2026
+// Last change : 31/12/2026
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
@@ -40,14 +40,14 @@ struct mainStruct {
 };
 
 static void releaseAll(void);
-static void showMessage(unsigned short color, bool logMessage, const char* args, ...);
+static void showMessage(const unsigned short color, const bool logMessage, const char* const args, ...);
 
 static struct mainStruct mainData = {
 	.status = MAIN_NOT_INIT,
 	.bottomBarMsg = NULL
 };
 
-int main(int argc, char** argv) {
+int main(const int argc, char * const argv[]) {
 	if(openLog()) //if the log file has been created...
 		if(FBrenderOpen()) //if the frame buffer render is started
 			if(TSreaderStart()) mainData.status = MAIN_DISPLAY_MENU; //if the touch screen listening thread is started
@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
 	fd = fopen("/proc/barcelona/modelname","r"); //Read TomTom model
 	if(fd != NULL) {
 		char buf[30];
-		char* ret = fgets(buf,29,fd);
+		const char* ret = fgets(buf,29,fd);
 		if(ret == buf) {
 			if(buf[strlen(buf)-1] == '\n') buf[strlen(buf)-1] = '\0';
 			config.tomtomModel = strdup(buf);
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
 	fd = fopen("/mnt/flash/sysfile/id","r"); //Read device serial number
 	if(fd != NULL) {
 		char buf[30];
-		char* ret = fgets(buf,29,fd);
+		const char* ret = fgets(buf,29,fd);
 		if(ret == buf) {
 			config.serialNumber = strdup(buf);
 			printLog("TomTom device serial number ID: %s\n",config.serialNumber);
@@ -103,14 +103,13 @@ int main(int argc, char** argv) {
 	DIR *dir = opendir(routesPath);
 	free(routesPath);
 	if(dir != NULL) {
-		int len;
 		while((entry = readdir(dir)) != NULL) { //make the list of GPX files...
-			len = strlen(entry-> d_name);
+			const int len = strlen(entry-> d_name);
 			if(len > 3)
 				if( (entry-> d_name[len-3] == 'G' || entry-> d_name[len-3] == 'g') &&
 						(entry-> d_name[len-2] == 'P' || entry-> d_name[len-2] == 'p') &&
 						(entry-> d_name[len-1] == 'X' || entry-> d_name[len-1] == 'x')) {
-					fileEntry newFile = (fileEntry)malloc(sizeof(struct fileName));
+					fileEntry const newFile = (fileEntry)malloc(sizeof(struct fileName));
 					if (newFile != NULL) {
 						newFile-> name = strdup(entry-> d_name);
 						newFile-> seqNo = numGPXfiles;
@@ -289,7 +288,7 @@ enum mainStatus getMainStatus(void) {
 	return mainData.status;
 }
 
-static void showMessage(unsigned short color, bool logMessage, const char* args, ...) {
+static void showMessage(const unsigned short color, const bool logMessage, const char* const args, ...) {
 	if(args == NULL) return;
 	if(mainData.bottomBarMsg != NULL) {
 		free(mainData.bottomBarMsg);
