@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 31/12/2026
 // Description : Touch screen reader
 //============================================================================
 
@@ -36,7 +36,7 @@ struct TSreaderStruct {
 };
 
 static bool TSreaderIsReading(void);
-static bool setTSreaderReading(bool reading);
+static bool setTSreaderReading(const bool reading);
 static void TSreaderRelease(void);
 static bool initializeTSreader(void);
 static void* run(void *arg);
@@ -56,12 +56,12 @@ static bool TSreaderIsReading(void) {
 		printLog("TSreader: ERROR unable to lock reading-state mutex.\n");
 		return false;
 	}
-	bool reading = TSreader.reading;
+	const bool reading = TSreader.reading;
 	if(pthread_mutex_unlock(&TSreader.readingMutex)) printLog("TSreader: ERROR unable to unlock reading-state mutex.\n");
 	return reading;
 }
 
-static bool setTSreaderReading(bool reading) {
+static bool setTSreaderReading(const bool reading) {
 	if(pthread_mutex_lock(&TSreader.readingMutex) != 0) {
 		printLog("TSreader: ERROR unable to lock reading-state mutex.\n");
 		return false;
@@ -116,17 +116,15 @@ static bool initializeTSreader(void) {
 }
 
 static void* run(void *arg) { //This is the thread listening for input on the touch screen
-	//(void)arg;
 	fd_set fdset;
-	int maxfd = TSreader.tsfd+1;
-	int read_len;
+	const int maxfd = TSreader.tsfd+1;
 	while(TSreaderIsReading()) { //loop while waiting for input
 		FD_ZERO(&fdset);
 		FD_SET(TSreader.tsfd, &fdset);
 		struct timeval timeout;
 		timeout.tv_sec = 1;
 		timeout.tv_usec = 0;
-		int ready = select(maxfd,&fdset,NULL,NULL,&timeout);
+		const int ready = select(maxfd,&fdset,NULL,NULL,&timeout);
 		if(ready == 0) continue;
 		if(ready < 0) {
 			if(errno == EINTR) continue;
@@ -135,7 +133,7 @@ static void* run(void *arg) { //This is the thread listening for input on the to
 		}
 		if(!TSreaderIsReading()) break;
 		TS_EVENT event;
-		read_len = read(TSreader.tsfd,&event,sizeof(TS_EVENT));
+		const int read_len = read(TSreader.tsfd,&event,sizeof(TS_EVENT));
 		if(read_len == sizeof(TS_EVENT)) {
 			if(event.pressure == 0) { //to detect when the finger is going away from the screen so the touch is completed
 				if(pthread_mutex_lock(&TSreader.lastTouchMutex) != 0) {
@@ -223,7 +221,7 @@ bool TSreaderGetTouch(TS_EVENT *lastTouch) {
 }
 
 /*
-//Other useful function for tomtom devices but not working
+//Other useful function for TomTom devices but not working
 short checkBattery(short *batVolt, short *refVolt, short *chargeCurr) {
 	int battery=open("/dev/battery",O_RDONLY|O_NOCTTY);
 	if(battery<0) return 0;
