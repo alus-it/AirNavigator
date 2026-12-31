@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 30/12/2026
+// Last change : 31/12/2026
 // Description : Parses NMEA sentences from a GPS device
 //============================================================================
 
@@ -54,9 +54,9 @@ static bool parseRMC(void);
 static bool parseGSA(void);
 static bool parseGSV(void);
 static unsigned int getCRCintValue(void);
-static bool updateAltitude(float newAltitude, char altUnit, float timestamp);
-static void updateDirection(float newTrueTrack, float magneticVar, bool isVarToEast, float timestamp);
-static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE);
+static bool updateAltitude(const float newAltitude, const char altUnit, const float timestamp);
+static void updateDirection(const float newTrueTrack, const float magneticVar, const bool isVarToEast, const float timestamp);
+static bool updatePosition(const int newlatDeg, const float newlatMin, const bool newisLatN, const int newlonDeg, const float newlonMin, const bool newisLonE);
 static bool parseTime(const char* field, int* timeHour, int* timeMin, float* timeSec);
 static bool parseDate(const char* field, int* dd, int* mm, int* yy);
 static bool parseLatitude(const char* firstField, const char* secondField, int* latDeg, float* latMin, bool* latNorth);
@@ -83,7 +83,7 @@ static struct NMEAparserStruct NMEAparser = {
 	.firstValidRMCfound = false
 };
 
-void NMEAparserProcessBuffer(const unsigned char* buf, int redBytes) {
+void NMEAparserProcessBuffer(const unsigned char* const buf, const int redBytes) {
 	for(int i = 0;i < redBytes;i++) switch(buf[i]) {
 		case '$':
 			NMEAparser.rcvdBytesOfSentence = 1;
@@ -203,7 +203,7 @@ static bool parseNMEAsentence() {
 	return usedSentence;
 }
 
-static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int newlonDeg, float newlonMin, bool newisLonE) {
+static bool updatePosition(const int newlatDeg, const float newlatMin, const bool newisLatN, const int newlonDeg, const float newlonMin, const bool newisLonE) {
 	if(gps.latMinDecimal != newlatMin || gps.lonMinDecimal != newlonMin || 
 		gps.latDeg != newlatDeg || gps.lonDeg != newlonDeg || gps.isLatN != newisLatN || gps.isLonE != newisLonE) {
 		gps.latDeg = newlatDeg;
@@ -227,7 +227,7 @@ static bool updatePosition(int newlatDeg, float newlatMin, bool newisLatN, int n
 	return false;
 }
 
-static bool updateAltitude(float newAltitude, char altUnit, float timestamp) {
+static bool updateAltitude(const float newAltitude, const char altUnit, const float timestamp) {
 	float newAltitudeMt = 0,newAltitudeFt = 0;
 	bool updateAlt = false;
 	if(altUnit == 'M' || altUnit == 'm') {
@@ -252,7 +252,7 @@ static bool updateAltitude(float newAltitude, char altUnit, float timestamp) {
 	if(updateAlt) {
 		gps.altMt = newAltitudeMt;
 		gps.altFt = newAltitudeFt;
-		double deltaMt = GeoidalGetSeparation(Rad2Deg(gps.lat),Rad2Deg(gps.lon));
+		const double deltaMt = GeoidalGetSeparation(Rad2Deg(gps.lat),Rad2Deg(gps.lon));
 		newAltitudeMt -= deltaMt;
 		newAltitudeFt -= m2Ft(deltaMt);
 		if(getMainStatus() == MAIN_DISPLAY_HSI) {
@@ -280,7 +280,7 @@ static bool updateAltitude(float newAltitude, char altUnit, float timestamp) {
 	return updateAlt;
 }
 
-static void updateDirection(float newTrueTrack, float magneticVar, bool isVarToEast, float timestamp) {
+static void updateDirection(const float newTrueTrack, const float magneticVar, const bool isVarToEast, const float timestamp) {
 	if(gps.speedKmh > 2) {
 		if(newTrueTrack != gps.trueTrack) {
 			gps.magneticVariation = magneticVar;
@@ -391,7 +391,7 @@ static bool parseGGA() {
 	bool latNorth, lonEast;
 	parseLatitude(NMEAparser.fields[2], NMEAparser.fields[3], &latGra, &latMin, &latNorth);
 	parseLongitude(NMEAparser.fields[4], NMEAparser.fields[5], &lonGra,&lonMin, &lonEast);
-	int quality = NMEAparser.fields[6][0]-'0'; //Quality
+	const int quality = NMEAparser.fields[6][0]-'0'; //Quality
 	int numOfSatellites = -1;
 	parseInteger(NMEAparser.fields[7],&numOfSatellites); //Number of satellites
 	float hDilutionPrecision = -1;
@@ -401,7 +401,7 @@ static bool parseGGA() {
 	char altUnit = NMEAparser.fields[10][0]; //Altitude unit
 	float geoidalSeparation = 0;
 	parseFloat(NMEAparser.fields[11],&geoidalSeparation); //Geoidal separation
-	char geoidalUnit = NMEAparser.fields[12][0]; //Geoidal Separation unit
+	const char geoidalUnit = NMEAparser.fields[12][0]; //Geoidal Separation unit
 	if(geoidalUnit != 'M') {
 		#ifdef PRINT_SENTENCES
 		printLog("WARNING: Geoidal separation unit not in meters!");
