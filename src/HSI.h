@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 20/1/2014
+// Last change : 31/12/2026
 // Description : Header of HSI.c to manage the Horizontal Situation Indicator
 //============================================================================
 
@@ -15,10 +15,10 @@
 
 #include "Common.h"
 
-void HSIfirstTimeDraw(double direction, double course, double cdiMt, bool onlyDirection, bool validCrossTrackError, double bearing);
-void HSIupdateDir(double trueDirectionDeg);
-void HSIupdateCDI(double courseDeg, double courseDeviationMt, bool validCrossTrackError, double bearing);
-void HSIdrawVSIscale(double altFt);
-void HSIupdateVSI(double expectedAltFt);
+void HSIfirstTimeDraw(const double direction, const double course, const double cdiMt, const bool onlyDirection, const bool validCrossTrackError, const double bearing);
+void HSIupdateDir(const double trueDirectionDeg);
+void HSIupdateCDI(const double courseDeg, const double courseDeviationMt, const bool validCrossTrackError, const double bearing);
+void HSIdrawVSIscale(const double altFt);
+void HSIupdateVSI(const double expectedAltFt);
 
 #endif /* HSI_H_ */

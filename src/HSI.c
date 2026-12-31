@@ -6,11 +6,10 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 20/1/2014
+// Last change : 31/12/2026
 // Description : Draws and updates the Horizontal Situation Indicator
 //============================================================================
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include "HSI.h"
@@ -67,15 +66,15 @@ struct HSIstruct {
 };
 
 static void HSIinitialize(void);
-static int HSIround(double d);
-static void rotatePoint(int mx, int my, int *px, int *py, double angle);
-static void HSIdraw(double directionDeg, double courseDeg, double courseDeviationMt, bool force, bool onlyDirection, bool validCrossTrackError, double bearing);
-static void drawCompass(int dir, bool drawPlaneSymbol);
-static void drawLabels(int dir);
-static void drawCDI(double direction, double course, double cdi, double bearing);
+static int HSIround(const double d);
+static void rotatePoint(const int mx, const int my, int *px, int *py, const double angle);
+static void HSIdraw(const double directionDeg, const double courseDeg, const double courseDeviationMt, const bool force, const bool onlyDirection, const bool validCrossTrackError, const double bearing);
+static void drawCompass(const int dir, const bool drawPlaneSymbol);
+static void drawLabels(const int dir);
+static void drawCDI(const double direction, const double course, const double cdi, const double bearing);
 static void drawAirplaneSymbol(void);
-static void displayTRKvalue(double track);
-static void displayDTKandBRGvalues(double desiredTrack, double bearing);
+static void displayTRKvalue(const double track);
+static void displayDTKandBRGvalues(const double desiredTrack, const double bearing);
 static void diplayCDIvalue(double cdiMt);
 
 static struct HSIstruct HSI = {
@@ -136,7 +135,7 @@ static void HSIinitialize() { //TODO: depending on the screen size calculate all
 	HSI.PxAltScale = screen.height-12;
 }
 
-void HSIfirstTimeDraw(double direction, double course, double cdiMt, bool onlyDirection, bool validXTD, double bearing) {
+void HSIfirstTimeDraw(const double direction, const double course, const double cdiMt, const bool onlyDirection, const bool validXTD, const double bearing) {
 	if(HSI.cx == -1) HSIinitialize();
 	DrawTwoPointsLine(HSI.cx-1,0,HSI.cx-1,HSI.mark_start-4,config.colorSchema.dirMarker);
 	DrawTwoPointsLine(HSI.cx,0,HSI.cx,HSI.mark_start,config.colorSchema.dirMarker);
@@ -145,21 +144,21 @@ void HSIfirstTimeDraw(double direction, double course, double cdiMt, bool onlyDi
 	DrawTwoPointsLine(screen.height,6,screen.height,screen.height-6,config.colorSchema.altScale); //the line of the altitude scale
 }
 
-static int HSIround(double d) {
+static int HSIround(const double d) {
 	int n = (int)d;
 	return (d-(double)n) > 0.5 ? (int)(n+1) : (int)n;
 }
 
-static void rotatePoint(int mx, int my, int *px, int *py, double angle) {
-	double cos_theta = cos(angle); //convert the angle to a useful form
-	double sin_theta = sin(angle);
-	int x2 = round((*px-mx)*(cos_theta)-(*py-my)*(sin_theta)); // calc the transformation
-	int y2 = round((*px-mx)*(sin_theta)+(*py-my)*(cos_theta));
+static void rotatePoint(const int mx, const int my, int *px, int *py, const double angle) {
+	const double cos_theta = cos(angle); //convert the angle to a useful form
+	const double sin_theta = sin(angle);
+	const int x2 = round((*px-mx)*(cos_theta)-(*py-my)*(sin_theta)); // calc the transformation
+	const int y2 = round((*px-mx)*(sin_theta)+(*py-my)*(cos_theta));
 	*px = x2+mx;
 	*py = y2+my;
 }
 
-static void drawCompass(int dir, bool drawPlaneSymbol) { //works with direction as integer
+static void drawCompass(const int dir, const bool drawPlaneSymbol) { //works with direction as integer
 	HSI.previousDir = dir;
 	FillCircle(HSI.cx,HSI.cy,HSI.re,config.colorSchema.background); //clear all the compass
 	int pex,pey,pix,piy,indexCompass;
@@ -195,10 +194,10 @@ static void drawCompass(int dir, bool drawPlaneSymbol) { //works with direction 
 	if(drawPlaneSymbol) drawAirplaneSymbol();
 }
 
-static void drawLabels(int dir) { //also here direction as integer
+static void drawLabels(const int dir) { //also here direction as integer
 	for(int i = 0,indexLabel = dir;i < 12;indexLabel += 30,i++) {
 		if(indexLabel > 359) indexLabel -= 360;
-		double angle = Deg2Rad(indexLabel);
+		const double angle = Deg2Rad(indexLabel);
 		int pix = HSI.cx; //locate the label
 		int piy = HSI.label_pos;
 		rotatePoint(HSI.cx,HSI.cy,&pix,&piy,angle);
@@ -206,7 +205,7 @@ static void drawLabels(int dir) { //also here direction as integer
 	}
 }
 
-static void drawCDI(double direction, double course, double cdi, double bearing) {
+static void drawCDI(const double direction, const double course, const double cdi, const double bearing) {
 	if(course < 0||course > 360) return;
 	HSI.actualCourse = course;
 	double angle = course-direction;
@@ -384,11 +383,11 @@ static void drawAirplaneSymbol(void) {
 	DrawTwoPointsLine(HSI.symTailL,HSI.symTailD,HSI.symTailR,HSI.symTailD,config.colorSchema.airplaneSymbol);
 }
 
-static void displayTRKvalue(double track) {
+static void displayTRKvalue(const double track) {
 	FBrenderBlitText(3,3,config.colorSchema.dirMarker,config.colorSchema.background,false,"TRK %03d",(int)round(track));
 }
 
-static void displayDTKandBRGvalues(double desiredTrack, double bearing) {
+static void displayDTKandBRGvalues(const double desiredTrack, const double bearing) {
 	FBrenderBlitText(3,14,config.colorSchema.routeIndicator,config.colorSchema.background,false,"DTK %03d",(int)round(desiredTrack));
 	if(HSI.drawCDI) FBrenderBlitText(3,25,config.colorSchema.bearing,config.colorSchema.background,0,"BRG %03d",(int)round(bearing));
 	else FBrenderBlitText(3,25,config.colorSchema.bearing,config.colorSchema.background,0,"       ");
@@ -414,9 +413,9 @@ static void diplayCDIvalue(double cdiMt) {
 	} else FBrenderBlitText(3,screen.height-9,config.colorSchema.cdi,config.colorSchema.background,false,"             ");
 }
 
-static void HSIdraw(double direction, double course, double cdiMt, bool force, bool onlyDirection, bool validXTD, double bearing) {
+static void HSIdraw(const double direction, const double course, const double cdiMt, const bool force, const bool onlyDirection, const bool validXTD, const double bearing) {
 	if(direction < 0||direction > 360) return;
-	int dir = 360-HSIround(direction);
+	const int dir = 360-HSIround(direction);
 	HSI.actualDir = direction;
 	HSI.drawCDI = validXTD;
 	if(!onlyDirection) { //a route is present need to draw also CDI
@@ -437,9 +436,9 @@ static void HSIdraw(double direction, double course, double cdiMt, bool force, b
 	FBrenderFlush();
 }
 
-void HSIupdateDir(double direction) {
+void HSIupdateDir(const double direction) {
 	if(direction < 0||direction > 360) return;
-	int dir = 360-(int)round(direction);
+	const int dir = 360-(int)round(direction);
 	if(dir != HSI.previousDir) { //need to update all the compass
 		drawCompass(dir,false);
 		drawCDI(direction,HSI.actualCourse,HSI.actualCDI,HSI.actualBearing);
@@ -450,7 +449,7 @@ void HSIupdateDir(double direction) {
 	diplayCDIvalue(HSI.actualCDI);
 }
 
-void HSIupdateCDI(double course, double courseDeviation, bool validXTD, double bearing) {
+void HSIupdateCDI(const double course, const double courseDeviation, const bool validXTD, const double bearing) {
 	if(course != HSI.actualCourse||courseDeviation != HSI.actualCDI) {
 		FillCircle(HSI.cx,HSI.cy,HSI.cir,config.colorSchema.background); //clear the internal part of the compass
 		drawLabels(HSI.previousDir);
@@ -462,7 +461,7 @@ void HSIupdateCDI(double course, double courseDeviation, bool validXTD, double b
 	} //else no need to repaint the HSI
 }
 
-void HSIdrawVSIscale(double altFt) {
+void HSIdrawVSIscale(const double altFt) {
 	long maxScaleFt = (long)altFt;
 	if(maxScaleFt == HSI.currentAltFt) return; //no need to update
 	HSI.currentAltFt = maxScaleFt;
@@ -482,14 +481,14 @@ void HSIdrawVSIscale(double altFt) {
 	DrawHorizontalLine(screen.height+10,HSI.cy+2,4,config.colorSchema.altMarker);
 	DrawHorizontalLine(screen.height+12,HSI.cy+3,2,config.colorSchema.altMarker);
 	if(HSI.expectedAltFt != -5000) { //update also VSI
-		double newExpectedAltFt = HSI.expectedAltFt;
+		const double newExpectedAltFt = HSI.expectedAltFt;
 		HSI.expectedAltFt = -4000; //to force it to be updated
 		HSIupdateVSI(newExpectedAltFt);
 	}
 }
 
-void HSIupdateVSI(double newExpectedAltFt) {
-	long expAlt = (long)newExpectedAltFt;
+void HSIupdateVSI(const double newExpectedAltFt) {
+	const long expAlt = (long)newExpectedAltFt;
 	if(expAlt == HSI.expectedAltFt) return; //no need to update
 	HSI.expectedAltFt = expAlt;
 	FillRect(screen.height-7,1,screen.height,screen.height,config.colorSchema.background); //clean all
@@ -510,7 +509,7 @@ void HSIupdateVSI(double newExpectedAltFt) {
 		DrawHorizontalLine(screen.height-7,screen.height-3,3,config.colorSchema.caution);
 		FBrenderPutPixel(screen.height-7,screen.height-2,config.colorSchema.caution);
 	} else { //we are on the 1000 Ft scale
-		int ypos = round((HSI.currentAltFt+HSI.HalfAltScale-expAlt)*0.26)+6;
+		const int ypos = round((HSI.currentAltFt+HSI.HalfAltScale-expAlt)*0.26)+6;
 		FBrenderPutPixel(screen.height-7,ypos-3,config.colorSchema.vsi);
 		DrawHorizontalLine(screen.height-7,ypos-2,3,config.colorSchema.vsi);
 		DrawHorizontalLine(screen.height-7,ypos-1,5,config.colorSchema.vsi);
