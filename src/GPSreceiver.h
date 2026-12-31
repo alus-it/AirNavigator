@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 28/12/2026
+// Last change : 31/12/2026
 // Description : Reads from a NMEA serial device NMEA sentences and parse them
 //============================================================================
 
@@ -83,14 +83,13 @@ extern struct GPSdata {
 bool GPSreceiverStart(void);
 void GPSreceiverStop(void);
 void GPSreceiverClose(void);
-
-bool updateDateTime(float timestamp, int newHour, int newMin, float newSec, int newDay, int newMonth, int newYear, bool syncClock);
-void updateTime(float timestamp, int newHour, int newMin, float newSec);
-void updateGroundSpeedAndDirection(float newSpeedKmh, float newSpeedKnots, float newTrueTrack, float newMagneticTrack);
-void updateSpeed(float newSpeedKnots);
-void updateNumOfTotalSatsInView(int totalSats);
-void updateNumOfActiveSats(int workingSats);
-void updateFixMode(int fixMode);
+bool updateDateTime(const float timestamp, const int hour, const int min, const float sec, const int day, const int month, int year, const bool syncClock);
+void updateTime(const float timestamp, const int newHour, const int newMin, const float newSec);
+void updateGroundSpeedAndDirection(const float newSpeedKmh, const float newSpeedKnots, const float newTrueTrack, const float newMagneticTrack);
+void updateSpeed(const float newSpeedKnots);
+void updateNumOfTotalSatsInView(const int totalSats);
+void updateNumOfActiveSats(const int workingSats);
+void updateFixMode(const int fixMode);
 //void updateHdiluition(float hDiluition);
 //void updateDiluition(float pDiluition, float hDiluition, float vDiluition);
 

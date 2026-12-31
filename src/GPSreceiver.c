@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 30/12/2026
+// Last change : 31/12/2026
 // Description : Reads from GPS serial device NMEA sentences and parse them
 //============================================================================
 
@@ -47,7 +47,7 @@ struct GPSreceiverStruct {
 };
 
 static bool GPSreceiverIsRunning(void);
-static bool setGPSreceiverRunning(bool running);
+static bool setGPSreceiverRunning(const bool running);
 static void configureGPSreceiver(void);
 static void* run(void *ptr);
 
@@ -84,12 +84,12 @@ static bool GPSreceiverIsRunning(void) {
 		printLog("GPSreceiver: ERROR unable to lock reading-state mutex.\n");
 		return false;
 	}
-	bool running = GPSreceiver.running;
+	const bool running = GPSreceiver.running;
 	if(pthread_mutex_unlock(&GPSreceiver.runningMutex)) printLog("GPSreceiver: ERROR unable to unlock reading-state mutex.\n");
 	return running;
 }
 
-static bool setGPSreceiverRunning(bool running) {
+static bool setGPSreceiverRunning(const bool running) {
 	if(pthread_mutex_lock(&GPSreceiver.runningMutex)) {
 		printLog("GPSreceiver: ERROR unable to lock reading-state mutex.\n");
 		return false;
@@ -228,7 +228,7 @@ static void* run(void *ptr) { //listening function, it will be ran in a separate
 		static unsigned char* buf = NULL; //read buffer
 		buf = (unsigned char*) malloc(NMEA_BUFFER_SIZE*sizeof(unsigned char));
 		if(buf != NULL) {
-			int maxfd = fd+1;
+			const int maxfd = fd+1;
 			fd_set readfs;
 			int toRead_redBytes = 0; // return flag of select() or number of bytes red
 			struct timeval timeout;
@@ -312,7 +312,7 @@ void updateDiluition(float pDiluition, float hDiluition, float vDiluition) {
 	}
 }*/
 
-bool updateDateTime(float timestamp, int hour, int min, float sec, int day, int month, int year, bool syncClock) {
+bool updateDateTime(const float timestamp, const int hour, const int min, const float sec, const int day, const int month, int year, const bool syncClock) {
 	bool allOK = true;
 	pthread_mutex_lock(&gps.mutex);
 	if(gps.timestamp != timestamp  || syncClock) {
@@ -320,7 +320,7 @@ bool updateDateTime(float timestamp, int hour, int min, float sec, int day, int 
 		gps.hour = hour;
 		gps.minute = min;
 		gps.second = sec;
-		if (gps.uncorrectedDay != day || syncClock) {
+		if(gps.uncorrectedDay != day || syncClock) {
 			if(year < 2000) year += 2000;
 			struct tm utc = {0};
 			utc.tm_year = year - 1900;
@@ -329,8 +329,7 @@ bool updateDateTime(float timestamp, int hour, int min, float sec, int day, int 
 			utc.tm_hour = hour;
 			utc.tm_min = min;
 			utc.tm_sec = sec;
-			time_t epoch = timegm(&utc);
-			epoch += (time_t)config.GPStimeDayCorrection * 86400; // 24 * 60 * 60 = 86400 seconds in a day
+			const time_t epoch = timegm(&utc) + (time_t)config.GPStimeDayCorrection * 86400; // 24 * 60 * 60 = 86400 seconds in a day
 			if(gmtime_r(&epoch, &utc)) {
 				gps.uncorrectedDay = day;
 				gps.day = utc.tm_mday;
@@ -358,7 +357,7 @@ bool updateDateTime(float timestamp, int hour, int min, float sec, int day, int 
 	return allOK;
 }
 
-void updateTime(float timestamp, int newHour, int newMin, float newSec) {
+void updateTime(const float timestamp, const int newHour, const int newMin, const float newSec) {
 	if(gps.timestamp == timestamp) return;
 	gps.timestamp = timestamp;
 	gps.hour = newHour;
@@ -373,7 +372,7 @@ void updateTime(float timestamp, int newHour, int newMin, float newSec) {
 	}
 }
 
-void updateGroundSpeedAndDirection(float newSpeedKmh, float newSpeedKnots, float newTrueTrack, float newMagneticTrack) {
+void updateGroundSpeedAndDirection(const float newSpeedKmh, const float newSpeedKnots, const float newTrueTrack, const float newMagneticTrack) {
 	if(newSpeedKnots != gps.speedKnots) {
 		gps.speedKnots = newSpeedKnots;
 		gps.speedKmh = newSpeedKmh;
@@ -388,7 +387,7 @@ void updateGroundSpeedAndDirection(float newSpeedKmh, float newSpeedKnots, float
 	if(gps.speedKmh > 4) BlackBoxRecordCourse(newTrueTrack);
 }
 
-void updateSpeed(float newSpeedKnots) {
+void updateSpeed(const float newSpeedKnots) {
 	if(newSpeedKnots != gps.speedKnots) {
 		gps.speedKnots = newSpeedKnots;
 		gps.speedKmh = Nm2Km(newSpeedKnots);
@@ -397,21 +396,21 @@ void updateSpeed(float newSpeedKnots) {
 	BlackBoxRecordSpeed(Kmh2ms(gps.speedKmh));
 }
 
-void updateNumOfTotalSatsInView(int totalSats) {
+void updateNumOfTotalSatsInView(const int totalSats) {
 	if(gps.satsInView != totalSats) {
 		gps.satsInView = totalSats;
 		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
 	}
 }
 
-void updateNumOfActiveSats(int workingSats) {
+void updateNumOfActiveSats(const int workingSats) {
 	if(gps.activeSats != workingSats) {
 		gps.activeSats = workingSats;
 		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
 	}
 }
 
-void updateFixMode(int fixMode) {
+void updateFixMode(const int fixMode) {
 	if(gps.fixMode != fixMode) {
 		if(fixMode == MODE_GPS_FIX && (gps.fixMode == MODE_2D_FIX || gps.fixMode == MODE_3D_FIX)) return;
 		gps.fixMode = fixMode;
