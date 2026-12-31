@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 30/12/2026
+// Last change : 31/12/2026
 // Description : Estimates geoidal separation from WGS86 to main sea level
 //============================================================================
 
@@ -20,8 +20,8 @@
 #define EGM96_W 180
 #define EGM96SIZE EGM96_W * EGM96_H //16200
 
-static double interpolation2d(double x, double y, double z11, double z12, double z21, double z22);
-static double getEGM96data(int x, int y);
+static double interpolation2d(const double x, const double y, const double z11, const double z12, const double z21, const double z22);
+static double getEGM96data(const int x, const int y);
 static double WGS84toMSLdelta(const double lat, const double lon);
 
 static const short geoid_data[GEOID_H][GEOID_W] = { //From: www.gliding.ch/manuels/flarm_obstacle_v3.00_en.pdf Source: US NIMA Technical Report ref: DMA TR 8350.2 Table 6.1
@@ -48,15 +48,15 @@ static const short geoid_data[GEOID_H][GEOID_W] = { //From: www.gliding.ch/manue
 
 static unsigned char* egm96data = NULL;
 
-static double interpolation2d(double x, double y, double z11, double z12, double z21, double z22) {
+static double interpolation2d(const double x, const double y, const double z11, const double z12, const double z21, const double z22) {
 	return (z22*y*x+z12*(1-y)*x+z21*y*(1-x)+z11*(1-y)*(1-x)); //x and y must be between 0 and 1
 }
 
 static double WGS84toMSLdelta(const double lat, const double lon) { //It uses the data hard-coded in the table
 	const int lati = (int)((90+lat)/10);
-	int loni = (int)((180+lon)/10);
+	const int longitudeIndex = (int)((180+lon)/10);
+	const int loni = longitudeIndex == GEOID_W ? 0 : longitudeIndex;
 	if(lati > GEOID_H || loni > GEOID_W || lati < 0 || loni < 0) return 0;
-	if(loni == GEOID_W) loni = 0;
 	if(lati == GEOID_H) return ((double)geoid_data[lati-1][loni]); //If we are really at the North pole
 	return(interpolation2d(
 			18+lon/10-(double)loni,
@@ -69,18 +69,16 @@ static double WGS84toMSLdelta(const double lat, const double lon) { //It uses th
 
 bool GeoidalOpen() {
 	if(egm96data != NULL) return true; //The data seems already loaded do nothing
-	FILE *egm96dataFile = NULL;
 	char* egmPath;
 	asprintf(&egmPath,"%segm96s.dem",BASE_PATH);
-	egm96dataFile = fopen(egmPath,"rb");
+	FILE * const egm96dataFile = fopen(egmPath,"rb");
 	free(egmPath);
 	if(egm96dataFile == NULL) {
 		printLog("ERROR: Unable to open the egm96 geoidal separation data file.\n");
 		return false;
 	}
-	int len = 0;
 	fseek(egm96dataFile,0,SEEK_END);
-	len = ftell(egm96dataFile);
+	const int len = ftell(egm96dataFile);
 	fseek(egm96dataFile,0,SEEK_SET);
 	if(len == EGM96SIZE) {
 		egm96data = (unsigned char*)malloc(len+1);
@@ -109,23 +107,20 @@ void GeoidalClose() {
 	egm96data = NULL;
 }
 
-static double getEGM96data(int x, int y) {
+static double getEGM96data(const int x, const int y) {
 	return (double)(egm96data[x+y*EGM96_W])-127;
 }
 
-double GeoidalGetSeparation(double lat, double lon) { //It uses the data from the EGM96 file
+double GeoidalGetSeparation(const double lat, const double lon) { //It uses the data from the EGM96 file
 	if(egm96data == NULL) return WGS84toMSLdelta(lat,lon); //If EGM96 data not available use the hard-coded data
-	double y = (90.0-lat)/2.0;
-	int ilat = (int)y;
-	if(lon < 0) lon += 360.0;
-	double x = lon/2.0;
-	int ilon = (int)x;
+	const double latitudeCoord = (90.0-lat)/2.0;
+	const int ilat = (int)latitudeCoord;
+	const double longitudeCoord = (lon < 0 ? lon+360.0 : lon)/2.0;
+	const int ilon = (int)longitudeCoord;
 	if(ilat > EGM96_H || ilon > EGM96_W || ilat < 0 || ilon < 0) return 0.0;
 	if(ilat == EGM96_H || ilat == EGM96_H-1) return getEGM96data(ilon,EGM96_H-1); //to prevent to go over -90
-	int ilonp1;
-	if(ilon != EGM96_W-1) ilonp1 = ilon+1;
-	else ilonp1 = 0; //in this case interpolate through the Greenwich meridian
-	x -= (double)ilon;
-	y -= (double)ilat;
+	const int ilonp1 = ilon != EGM96_W-1 ? ilon+1 : 0; //in this case interpolate through the Greenwich meridian
+	const double x = longitudeCoord-(double)ilon;
+	const double y = latitudeCoord-(double)ilat;
 	return interpolation2d(x,y,getEGM96data(ilon,ilat),getEGM96data(ilonp1,ilat),getEGM96data(ilon,ilat+1),getEGM96data(ilonp1,ilat+1));
 }
