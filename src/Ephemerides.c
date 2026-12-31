@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 30/12/2026
+// Last change : 31/12/2026
 // Description : Functions to manage sunrise and sunset times
 //============================================================================
 
@@ -19,14 +19,12 @@
 #include "Configuration.h"
 #include "GPSreceiver.h"
 
-static double absAngleMod360(double angle);
-
-enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double *riseTime, double *setTime) {
+enum sunriseSunsetCases calcSunriseSunset(const double lat, const double lon, const int day, const int month, const int year, double *riseTime, double *setTime) {
 	const int dayOfYear = floor(275*month/9)-(floor((month+9)/12)*(1+floor((year-4*floor(year/4)+2)/3)))+day-30;
 	return calcSunriseSunsetDayOfYear(lat, lon, dayOfYear, config.sunZenith, 0, riseTime, setTime); // Times in UTC, use config.timeZone if needed
 }
 
-enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, double dayOfYear, double zenith, int localOffset, double *riseTime, double *setTime) {
+enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, const double lon, const double dayOfYear, const double zenith, const int localOffset, double *riseTime, double *setTime) {
 	int retVal = SUN_RISES_AND_SETS;
 	const double lngHour = -lon / 15; // Because here longitudes to E are to be considered as positive
 	lat = Deg2Rad(lat);  // Lat and lon are expected in degrees
@@ -53,28 +51,21 @@ enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, doubl
 	return retVal;
 }
 
-enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime) {
+enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(const double lat, const double lon, double *riseTime, double *setTime) {
 	const time_t timestamp = time(NULL); //get current time
 	struct tm t;
 	if(!gmtime_r(&timestamp, &t)) return EPHEMERIDES_ERROR; //to obtain day of year
 	return calcSunriseSunsetDayOfYear(lat,lon,t.tm_yday,config.sunZenith,0,riseTime,setTime); // Times in UTC
 }
 
-double absAngleMod360(double angle) { //to put angle in the range between 0 and 360
-	if(isinf(angle)) return 360;
-	double absangle = fmod(angle, 360);
-	if(absangle<0) absangle += 360;
-	return absangle;
-}
-
 void getClockDateUTC(int *year, int *month, int *day) {
 	const time_t timestamp = time(NULL); //get current time
 	struct tm t;
-	if(gmtime_r(&timestamp, &t)) {
-		*year = t.tm_year + 1900;
-		*month = t.tm_mon + 1;
-		*day = t.tm_mday;
+	if(!gmtime_r(&timestamp, &t)) {
+		printLog("ERROR: unable to get UTC date from internal clock.\n");
 		return;
 	}
-	printLog("ERROR: unable to get UTC date from internal clock.\n");
+	*year = t.tm_year + 1900;
+	*month = t.tm_mon + 1;
+	*day = t.tm_mday;
 }

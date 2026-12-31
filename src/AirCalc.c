@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 31/12/2026
 // Description : Collection of functions for air navigation calculation
 //============================================================================
 
@@ -14,8 +14,6 @@
 //                   Verify not getting infinity: if(isinf(number))
 
 #include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include "AirCalc.h"
 
 // Common calculation constants
@@ -318,4 +316,11 @@ bool bisectorOverpassed(const double currCourse, const double actualCurrCourse, 
 		return isAngleBetween(bisector2,actualCurrCourse,bisector1);
 	else //currCourse is between bisector2 and bisector1
 		return isAngleBetween(bisector1,actualCurrCourse,bisector2);
+}
+
+double absAngleMod360(const double angle) { //to put angle in the range between 0 and 360
+	if(isinf(angle)) return 360;
+	double absangle = fmod(angle, 360);
+	if(absangle<0) absangle += 360;
+	return absangle;
 }

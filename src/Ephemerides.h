@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 31/12/2026
 // Description : Functions to manage sunrise and sunset times
 //============================================================================
 
@@ -22,9 +22,9 @@ enum sunriseSunsetCases { //Sunrise/sunset algorithm return values
 	SUN_NEVER_SETS      //The sun never sets on this location (on the specified date)
 };
 
-enum sunriseSunsetCases calcSunriseSunset(double lat, double lon, int day, int month, int year, double *riseTime, double *setTime);
-enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, double lon, double dayOfYear, double zenith, int localOffset, double *riseTime, double *setTime);
-enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(double lat, double lon, double *riseTime, double *setTime);
+enum sunriseSunsetCases calcSunriseSunset(const double lat, const double lon, const int day, const int month, const int year, double *riseTime, double *setTime);
+enum sunriseSunsetCases calcSunriseSunsetDayOfYear(double lat, const double lon, const double dayOfYear, const double zenith, const int localOffset, double *riseTime, double *setTime);
+enum sunriseSunsetCases calcSunriseSunsetWithInternalClockTime(const double lat, const double lon, double *riseTime, double *setTime);
 void getClockDateUTC(int *year, int *month, int *day);
 
 #endif /* EPHEMERIDES_H_ */

@@ -6,14 +6,13 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 18/12/2026
+// Last change : 31/12/2026
 // Description : Header of AirCalc.c
 //============================================================================
 
 #ifndef AIRCALC_H_
 #define AIRCALC_H_
 
-#include <math.h>
 #include "Common.h"
 
 extern const double TWO_PI;
@@ -66,5 +65,6 @@ double calcCourseGroundSpeed(const double hd, const double wd, const double tas,
 void calcHeadCrossWindComp(const double ws, const double wd, const double rd, double *hw, double *xw);
 void calcBisector(double currCourse, const double nextCourse, double *bisector, double *bisectorOpposite);
 bool bisectorOverpassed(const double currCourse, const double actualCurrCourse, const double bisector1, const double bisector2);
+double absAngleMod360(const double angle);
 
 #endif
