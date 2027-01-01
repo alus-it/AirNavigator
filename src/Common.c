@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 15/12/2026
+// Last change : 1/1/2027
 // Description : Common functions of AirNavigator
 //============================================================================
 
@@ -34,6 +34,7 @@ void printLog(const char *texts, ...) {
 	va_start(arg,texts);
 	pthread_mutex_lock(&logMutex);
 	vfprintf(logFile,texts,arg);
+	fflush(logFile); //flush the log to ensure last message is written to file before a potential crash
 	pthread_mutex_unlock(&logMutex);
 	va_end(arg);
 }

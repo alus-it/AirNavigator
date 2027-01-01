@@ -117,11 +117,11 @@ int main(const int argc, char * const argv[]) {
 						newFile-> seqNo = numGPXfiles;
 						newFile-> next = NULL;
 						if(numGPXfiles == 0) { //it's the first
-								fileList = newFile;
-								newFile-> prev = NULL;
+							fileList = newFile;
+							newFile-> prev = NULL;
 						} else {
-								currFile-> next = newFile;
-								newFile-> prev = currFile; //link to the previous
+							currFile-> next = newFile;
+							newFile-> prev = currFile; //link to the previous
 						}
 						currFile = newFile;
 						numGPXfiles++;
