@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 31/12/2026
+// Last change : 1/1/2027
 // Description : Draws and updates the Horizontal Situation Indicator
 //============================================================================
 
@@ -65,7 +65,6 @@ struct HSIstruct {
 	int symTailD;
 };
 
-static void HSIinitialize(void);
 static int HSIround(const double d);
 static void rotatePoint(const int mx, const int my, int *px, int *py, const double angle);
 static void HSIdraw(const double directionDeg, const double courseDeg, const double courseDeviationMt, const bool force, const bool onlyDirection, const bool validCrossTrackError, const double bearing);
@@ -89,7 +88,7 @@ static struct HSIstruct HSI = {
 	.smallCDIscale = 557 //Narrow (zoomed) CDI scale: 0.3 nautical miles (557 m)
 };
 
-static void HSIinitialize() { //TODO: depending on the screen size calculate all dimensions
+void HSIinitialize() { //TODO: depending on the screen size calculate all dimensions
 	HSI.cx = screen.height/2; //aligned on the left
 	HSI.cy = screen.height/2; //half height
 	HSI.re = HSI.cy-HSI.mark_start+1; //external radius

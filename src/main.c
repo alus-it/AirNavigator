@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 31/12/2026
+// Last change : 1/1/2027
 // Description : main function of the AirNavigator program for TomTom devices
 //============================================================================
 
@@ -20,6 +20,7 @@
 #include "Configuration.h"
 #include "FBrender.h"
 #include "TSreader.h"
+#include "HSI.h"
 #include "GPSreceiver.h"
 #include "Navigator.h"
 #include "BlackBox.h"
@@ -59,6 +60,7 @@ int main(const int argc, char * const argv[]) {
 		exit(EXIT_FAILURE);
 	}
 	FBrenderFlush();
+	HSIinitialize(); // must be called prior the GPS can update the HSI screen and when the screen size is known
 	printLog("Started AirNavigator v. %s - Compiled: %s %s - www.alus.it\n",VERSION,__DATE__,__TIME__);
 	bool allOK = true;
 	FILE *fd = NULL;
