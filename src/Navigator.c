@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 31/12/2026
+// Last change : 1/1/2027
 // Description : Navigation manager
 //============================================================================
 
@@ -55,7 +55,7 @@ struct NavigatorStruct {
 };
 
 static void NavConfigure(void);
-static short NavCalculateRoute(bool addReversedRoute);
+static bool NavCalculateRoute(bool addReversedRoute);
 static void NavFindNextWP(double lat, double lon);
 static void updateDtgEteEtaAs(double atd, float timestamp, double remainDist);
 
@@ -70,29 +70,38 @@ static struct NavigatorStruct Navigator = {
 };
 
 static void NavConfigure(void) {
+	pthread_mutex_lock(&gps.mutex);
 	const int oldStatus = Navigator.status;
 	Navigator.status = NAV_STATUS_NAV_BUSY;
 	Navigator.prevWpAvgSpeed = config.cruiseSpeed;
 	Navigator.prevTotAvgSpeed = config.cruiseSpeed;
 	if(oldStatus == NAV_STATUS_NOT_INIT) Navigator.status = NAV_STATUS_NO_ROUTE_SET;
 	else Navigator.status = oldStatus;
+	pthread_mutex_unlock(&gps.mutex);
 }
 
-static short NavCalculateRoute(const bool addReversedRoute) {
-	if(Navigator.routeLogPath == NULL) return -6;
+static bool NavCalculateRoute(const bool addReversedRoute) {
+	if(Navigator.routeLogPath == NULL) return false;
+	pthread_mutex_lock(&gps.mutex);
 	if(Navigator.status == NAV_STATUS_NO_ROUTE_SET) Navigator.status = NAV_STATUS_NAV_BUSY;
-	else if(Navigator.status != NAV_STATUS_NAV_BUSY) return -1;
+	else if(Navigator.status != NAV_STATUS_NAV_BUSY) {
+		pthread_mutex_unlock(&gps.mutex);
+		return false;
+	}
+	pthread_mutex_unlock(&gps.mutex);
 	if(Navigator.dept != NULL) {
 		if(Navigator.numWayPoints > 1) {
-				if(Navigator.dept-> next == NULL) return -3;
-		} else if(Navigator.numWayPoints != 1) return -4;
-	} else return -5;
-	if(Navigator.routeLog != NULL) return -7;
+				if(Navigator.dept-> next == NULL) return false;
+		} else if(Navigator.numWayPoints != 1) return false;
+	} else return false;
+	if(Navigator.routeLog != NULL) return false;
 	Navigator.routeLog = fopen(Navigator.routeLogPath,addReversedRoute ? "a+" : "w"); //Create or reopen the route log file
 	if(Navigator.routeLog == NULL) {
 		printLog("ERROR not possible to write the route log file.\n");
+		pthread_mutex_lock(&gps.mutex);
 		Navigator.status = NAV_STATUS_NO_ROUTE_SET;
-		return -3;
+		pthread_mutex_unlock(&gps.mutex);
+		return false;
 	}
 	if(addReversedRoute) fprintf(Navigator.routeLog,"\n\n\nREVERSED ROUTE\n\n");
 	Navigator.totalDistKm = 0;
@@ -150,8 +159,10 @@ static short NavCalculateRoute(const bool addReversedRoute) {
 		fprintf(Navigator.routeLog,"* Route with only one waypoint: %s\n",Navigator.currWP-> name);
 	if(Navigator.routeLog != NULL) fclose(Navigator.routeLog); //Close the route log file when not needed
 	Navigator.routeLog = NULL;
+	pthread_mutex_lock(&gps.mutex);
 	Navigator.status = NAV_STATUS_TO_START_NAV;
-	return 1;
+	pthread_mutex_unlock(&gps.mutex);
+	return true;
 }
 
 int NavLoadFlightPlan(char * const GPXfile) {
@@ -226,12 +237,10 @@ int NavLoadFlightPlan(char * const GPXfile) {
 	Navigator.routeLogPath[len-3] = 't';
 	Navigator.routeLogPath[len-2] = 'x';
 	Navigator.routeLogPath[len-1] = 't';
-	if(NavCalculateRoute(false) < 0) {
-		printLog("ERROR: NavCalculateRoute FAILED.\n");
-		NavClearRoute();
-		return -3;
-	}
-	return wpcounter;
+	if(NavCalculateRoute(false)) return wpcounter;
+	printLog("ERROR: NavCalculateRoute FAILED.\n");
+	NavClearRoute();
+	return -3;
 }
 
 bool NavAddWayPoint(const double latWP, const double lonWP, const double altWPmt, const char* WPname) {
@@ -255,8 +264,12 @@ bool NavAddWayPoint(const double latWP, const double lonWP, const double altWPmt
 	return true;
 }
 
-int NavReverseRoute(void) {
-	if(Navigator.status == NAV_STATUS_NAV_BUSY || Navigator.status == NAV_STATUS_NO_ROUTE_SET || Navigator.numWayPoints < 2) return 0;
+bool NavReverseRoute(void) {
+	pthread_mutex_lock(&gps.mutex);
+	if(Navigator.status == NAV_STATUS_NAV_BUSY || Navigator.status == NAV_STATUS_NO_ROUTE_SET || Navigator.numWayPoints < 2) {
+		pthread_mutex_unlock(&gps.mutex);
+		return false;
+	}
 	Navigator.status = NAV_STATUS_NAV_BUSY;
 	Navigator.dest = Navigator.dept;
 	Navigator.currWP = Navigator.dept;
@@ -274,15 +287,15 @@ int NavReverseRoute(void) {
 	Navigator.currWP-> prev = NULL;
 	Navigator.dept = Navigator.currWP;
 	Navigator.currWP = Navigator.dest;
-	if(NavCalculateRoute(true) < 0) {
-		printLog("ERROR: NavCalculateRoute FAILED!\n");
-		NavClearRoute();
-		return 0;
-	}
-	return 1;
+	pthread_mutex_unlock(&gps.mutex);
+	if(NavCalculateRoute(true)) return true;
+	printLog("ERROR: NavCalculateRoute FAILED!\n");
+	NavClearRoute();
+	return false;
 }
 
 void NavClearRoute(void) {
+	pthread_mutex_lock(&gps.mutex);
 	Navigator.status = NAV_STATUS_NAV_BUSY;
 	if(Navigator.numWayPoints != 0) {
 		do {
@@ -310,11 +323,14 @@ void NavClearRoute(void) {
 		Navigator.routeLog = NULL;
 	}
 	Navigator.status = NAV_STATUS_NO_ROUTE_SET;
+	pthread_mutex_unlock(&gps.mutex);
 }
 
 void NavClose(void) {
 	NavClearRoute();
+	pthread_mutex_lock(&gps.mutex);
 	Navigator.status = NAV_STATUS_NOT_INIT;
+	pthread_mutex_unlock(&gps.mutex);
 }
 
 static void NavFindNextWP(const double lat, const double lon) {
@@ -362,8 +378,11 @@ static void NavFindNextWP(const double lat, const double lon) {
 }
 
 void NavStartNavigation() {
-	if(Navigator.status != NAV_STATUS_TO_START_NAV) return;
 	pthread_mutex_lock(&gps.mutex);
+	if(Navigator.status != NAV_STATUS_TO_START_NAV) {
+		pthread_mutex_unlock(&gps.mutex);
+		return;
+	}
 	float timestamp = gps.timestamp; //timestamp is the real time when we start the travel try to get it from GPS
 	if(timestamp == -1) timestamp = getCurrentTime(); //if not valid get it from internal clock
 	if(timestamp < 0) {
@@ -406,7 +425,6 @@ static void updateDtgEteEtaAs(const double atd, const float timestamp, const dou
 }
 
 void NavUpdatePosition(const double lat, const double lon, const double altMt, const double speedKmh, const float timestamp) {
-	//TODO: somewhere here update ephemerides
 	switch(Navigator.status) {
 		case NAV_STATUS_NOT_INIT:
 		case NAV_STATUS_NO_ROUTE_SET:
@@ -613,7 +631,7 @@ void NavRedrawEphemeridalInfo(void) { // Redraw ephemerides screen when returnin
 			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
 			const double diff = setTime - timeHour;
-			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
+			convertDecimal2DegMinSec(diff > 0 ? diff : 0, &remainingHour, &remainingMin, &remainingSec);
 		}
 	}
 	pthread_mutex_unlock(&gps.mutex);
@@ -626,24 +644,24 @@ void NavRedrawEphemeridalInfo(void) { // Redraw ephemerides screen when returnin
 			convertDecimal2DegMinSec(riseTime, &riseHour, &riseMin, &riseSec);
 			convertDecimal2DegMinSec(setTime, &setHour, &setMin, &setSec);
 			const double diff = setTime - timeHour;
-			convertDecimal2DegMinSec(diff, &remainingHour, &remainingMin, &remainingSec);
+			convertDecimal2DegMinSec(diff > 0 ? diff : 0, &remainingHour, &remainingMin, &remainingSec);
 			PrintSunriseSunsetTimes(riseHour,riseMin,riseSec,setHour,setMin,setSec,remainingHour,remainingMin,remainingSec,Navigator.dest->name);
 		} else PrintSunriseSunsetTimes(0,0,0,0,0,0,0,0,0,Navigator.dest->name);
 	}
 }
 
 void NavSkipCurrentWayPoint(void) {
+	pthread_mutex_lock(&gps.mutex);
 	if(Navigator.status == NAV_STATUS_NAV_TO_WPT || Navigator.status == NAV_STATUS_NAV_TO_DST) {
 		Navigator.status = NAV_STATUS_NAV_BUSY;
 		if(Navigator.currWP == Navigator.dest) {
 			Navigator.status = NAV_STATUS_END_NAV;
+			pthread_mutex_unlock(&gps.mutex);
 			return;
 		}
-		pthread_mutex_lock(&gps.mutex);
 		const double lat = gps.lat;
 		const double lon = gps.lon;
 		const float timestamp = gps.timestamp;
-		pthread_mutex_unlock(&gps.mutex);
 		Navigator.currWP-> arrTimestamp = timestamp; //we put the arrival timestamp when we skip it
 		double atd;
 		calcGCCrossTrackError(Navigator.currWP-> prev-> latitude,Navigator.currWP-> prev-> longitude,Navigator.currWP-> longitude,lat,lon,Navigator.currWP-> initialCourse,&atd);
@@ -656,8 +674,12 @@ void NavSkipCurrentWayPoint(void) {
 		if(Navigator.currWP != Navigator.dest) Navigator.status = NAV_STATUS_NAV_TO_WPT;
 		else Navigator.status = NAV_STATUS_NAV_TO_DST;
 	}
+	pthread_mutex_unlock(&gps.mutex);
 }
 
 enum navigatorStatus NavGetStatus(void) {
-	return Navigator.status;
+	pthread_mutex_lock(&gps.mutex);
+	const enum navigatorStatus status = Navigator.status;
+	pthread_mutex_unlock(&gps.mutex);
+	return status;
 }

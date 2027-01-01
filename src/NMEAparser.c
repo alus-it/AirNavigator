@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 31/12/2026
+// Last change : 1/1/2027
 // Description : Parses NMEA sentences from a GPS device
 //============================================================================
 
@@ -137,7 +137,6 @@ void NMEAparserProcessBuffer(const unsigned char* const buf, const int redBytes)
 	} //end of switch(each byte) of just received sequence
 	bool posChanged = false, altChanged = false;
 	if(NMEAparser.GGAfound || NMEAparser.RMCfound || NMEAparser.GSAfound) {
-		pthread_mutex_lock(&gps.mutex);
 		if(NMEAparser.GGAfound) {
 			updateTime(NMEAparser.newerTimestamp,NMEAparser.timeHour,NMEAparser.timeMin,NMEAparser.timeSec); //updateTime must be done always before of updatePosition
 			posChanged = updatePosition(NMEAparser.latGra,NMEAparser.latMin,NMEAparser.latNorth,NMEAparser.lonGra,NMEAparser.lonMin,NMEAparser.lonEast);
@@ -156,8 +155,11 @@ void NMEAparserProcessBuffer(const unsigned char* const buf, const int redBytes)
 			updateSpeed(NMEAparser.groundSpeedKnots);
 			updateDirection(NMEAparser.trueTrack,NMEAparser.magneticVariation,NMEAparser.magneticVariationToEast,NMEAparser.newerTimestamp);
 		}
-		if(posChanged||altChanged) NavUpdatePosition(gps.lat,gps.lon,gps.realAltMt,gps.speedKmh,gps.timestamp);
-		pthread_mutex_unlock(&gps.mutex);
+		if(posChanged||altChanged) {
+			pthread_mutex_lock(&gps.mutex);
+			NavUpdatePosition(gps.lat,gps.lon,gps.realAltMt,gps.speedKmh,gps.timestamp);
+			pthread_mutex_unlock(&gps.mutex);
+		}
 		if(getMainStatus() == MAIN_DISPLAY_HSI) FBrenderFlush();
 		BlackBoxCommit();
 		NMEAparser.GGAfound = false;
@@ -204,6 +206,8 @@ static bool parseNMEAsentence() {
 }
 
 static bool updatePosition(const int newlatDeg, const float newlatMin, const bool newisLatN, const int newlonDeg, const float newlonMin, const bool newisLonE) {
+	bool posUpdated = false;
+	pthread_mutex_lock(&gps.mutex);
 	if(gps.latMinDecimal != newlatMin || gps.lonMinDecimal != newlonMin || 
 		gps.latDeg != newlatDeg || gps.lonDeg != newlonDeg || gps.isLatN != newisLatN || gps.isLonE != newisLonE) {
 		gps.latDeg = newlatDeg;
@@ -222,14 +226,16 @@ static bool updatePosition(const int newlatDeg, const float newlatMin, const boo
 			PrintPosition(gps.latDeg,latMin,latSec,gps.isLatN,gps.lonDeg,lonMin,lonSec,gps.isLonE);
 		}
 		BlackBoxRecordPos(gps.lat,gps.lon,gps.timestamp,gps.hour,gps.minute,gps.second,gps.day,gps.month,gps.year);
-		return true;
+		posUpdated = true;
 	}
-	return false;
+	pthread_mutex_unlock(&gps.mutex);
+	return posUpdated;
 }
 
 static bool updateAltitude(const float newAltitude, const char altUnit, const float timestamp) {
 	float newAltitudeMt = 0,newAltitudeFt = 0;
 	bool updateAlt = false;
+	pthread_mutex_lock(&gps.mutex);
 	if(altUnit == 'M' || altUnit == 'm') {
 		if(newAltitude != gps.altMt) {
 			updateAlt = true;
@@ -246,7 +252,8 @@ static bool updateAltitude(const float newAltitude, const char altUnit, const fl
 		#ifdef PRINT_SENTENCES
 		printLog("ERROR: Unknown altitude unit: %c\n",altUnit);
 		#endif
-		return 0;
+		pthread_mutex_unlock(&gps.mutex);
+		return false;
 	}
 	NMEAparser.altTimestamp = timestamp;
 	if(updateAlt) {
@@ -277,10 +284,12 @@ static bool updateAltitude(const float newAltitude, const char altUnit, const fl
 //		if(getMainStatus()==MAIN_DISPLAY_HSI) PrintVerticalSpeed(0);
 //	}
 	BlackBoxRecordAlt(gps.realAltMt);
+	pthread_mutex_unlock(&gps.mutex);
 	return updateAlt;
 }
 
 static void updateDirection(const float newTrueTrack, const float magneticVar, const bool isVarToEast, const float timestamp) {
+	pthread_mutex_lock(&gps.mutex);
 	if(gps.speedKmh > 2) {
 		if(newTrueTrack != gps.trueTrack) {
 			gps.magneticVariation = magneticVar;
@@ -297,7 +306,10 @@ static void updateDirection(const float newTrueTrack, const float magneticVar, c
 				float deltaT;
 				if(timestamp > NMEAparser.dirTimestamp) deltaT = timestamp-NMEAparser.dirTimestamp;
 				else if(timestamp != NMEAparser.dirTimestamp) deltaT = timestamp+86400-NMEAparser.dirTimestamp;
-				else return;
+				else {
+					pthread_mutex_unlock(&gps.mutex);
+					return;
+				}
 			}
 			gps.trueTrack = newTrueTrack;
 		} else {
@@ -308,6 +320,7 @@ static void updateDirection(const float newTrueTrack, const float magneticVar, c
 		}
 	}
 	if(gps.speedKmh > 4) BlackBoxRecordCourse(newTrueTrack);
+	pthread_mutex_unlock(&gps.mutex);
 	NMEAparser.dirTimestamp = timestamp;
 }
 
@@ -443,9 +456,7 @@ static bool parseGGA() {
 		updateFixMode(MODE_NO_FIX); //show that there is no fix
 		if(timestamp > NMEAparser.newerTimestamp) {
 			NMEAparser.newerTimestamp = timestamp;
-			pthread_mutex_lock(&gps.mutex);
 			updateTime(timestamp,timeHour,timeMin,timeSec); //show the time
-			pthread_mutex_unlock(&gps.mutex);
 		}
 	}
 	return false;
@@ -478,11 +489,7 @@ static bool parseRMC() {
 	} else if(timestamp < NMEAparser.newerTimestamp) return false; //the sentence is old
 	else if(timestamp > NMEAparser.newerTimestamp) { //new sentence
 		NMEAparser.newerTimestamp = timestamp;
-		if (!dateChanged) {
-			pthread_mutex_lock(&gps.mutex);
-			updateTime(timestamp,timeHour,timeMin,timeSec); //show the time
-			pthread_mutex_unlock(&gps.mutex);
-		}
+		if (!dateChanged) updateTime(timestamp,timeHour,timeMin,timeSec); //show the time
 		NMEAparser.RMCfound = isValid;
 		NMEAparser.GGAfound = false;
 		NMEAparser.GSAfound = false;

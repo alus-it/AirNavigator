@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 31/12/2026
+// Last change : 1/1/2027
 // Description : Reads from GPS serial device NMEA sentences and parse them
 //============================================================================
 
@@ -358,21 +358,30 @@ bool updateDateTime(const float timestamp, const int hour, const int min, const 
 }
 
 void updateTime(const float timestamp, const int newHour, const int newMin, const float newSec) {
-	if(gps.timestamp == timestamp) return;
+	pthread_mutex_lock(&gps.mutex);
+	if(gps.timestamp == timestamp) {
+		pthread_mutex_unlock(&gps.mutex);
+		return;
+	}
 	gps.timestamp = timestamp;
 	gps.hour = newHour;
 	gps.minute = newMin;
 	gps.second = newSec;
+	pthread_mutex_unlock(&gps.mutex);
 	if(getMainStatus() == MAIN_DISPLAY_HSI) {
+		pthread_mutex_lock(&gps.mutex);
 		PrintTime(newHour, newMin, newSec, gps.fixMode <= MODE_NO_FIX);
+		pthread_mutex_unlock(&gps.mutex);
 		FBrenderFlush();
-	} else if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
+	}
+	if(getMainStatus() == MAIN_DISPLAY_SUNRISE_SUNSET) {
 		NavRedrawEphemeridalInfo();
 		FBrenderFlush();
 	}
 }
 
 void updateGroundSpeedAndDirection(const float newSpeedKmh, const float newSpeedKnots, const float newTrueTrack, const float newMagneticTrack) {
+	pthread_mutex_lock(&gps.mutex);
 	if(newSpeedKnots != gps.speedKnots) {
 		gps.speedKnots = newSpeedKnots;
 		gps.speedKmh = newSpeedKmh;
@@ -385,38 +394,50 @@ void updateGroundSpeedAndDirection(const float newSpeedKmh, const float newSpeed
 	}
 	BlackBoxRecordSpeed(Kmh2ms(newSpeedKmh));
 	if(gps.speedKmh > 4) BlackBoxRecordCourse(newTrueTrack);
+	pthread_mutex_unlock(&gps.mutex);
 }
 
 void updateSpeed(const float newSpeedKnots) {
+	pthread_mutex_lock(&gps.mutex);
 	if(newSpeedKnots != gps.speedKnots) {
 		gps.speedKnots = newSpeedKnots;
 		gps.speedKmh = Nm2Km(newSpeedKnots);
 		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintSpeed(gps.speedKmh,gps.speedKnots);
 	}
 	BlackBoxRecordSpeed(Kmh2ms(gps.speedKmh));
+	pthread_mutex_unlock(&gps.mutex);
 }
 
 void updateNumOfTotalSatsInView(const int totalSats) {
+	pthread_mutex_lock(&gps.mutex);
 	if(gps.satsInView != totalSats) {
 		gps.satsInView = totalSats;
 		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
 	}
+	pthread_mutex_unlock(&gps.mutex);
 }
 
 void updateNumOfActiveSats(const int workingSats) {
+	pthread_mutex_lock(&gps.mutex);
 	if(gps.activeSats != workingSats) {
 		gps.activeSats = workingSats;
 		if(getMainStatus() == MAIN_DISPLAY_HSI) PrintNumOfSats(gps.activeSats,gps.satsInView);
 	}
+	pthread_mutex_unlock(&gps.mutex);
 }
 
 void updateFixMode(const int fixMode) {
+	pthread_mutex_lock(&gps.mutex);
 	if(gps.fixMode != fixMode) {
-		if(fixMode == MODE_GPS_FIX && (gps.fixMode == MODE_2D_FIX || gps.fixMode == MODE_3D_FIX)) return;
+		if(fixMode == MODE_GPS_FIX && (gps.fixMode == MODE_2D_FIX || gps.fixMode == MODE_3D_FIX)) {
+			pthread_mutex_unlock(&gps.mutex);
+			return;
+		}
 		gps.fixMode = fixMode;
 		if(getMainStatus() == MAIN_DISPLAY_HSI) {
 			PrintFixMode(fixMode);
 			if(fixMode == MODE_NO_FIX) FBrenderFlush(); //because we want to show it immediately
 		}
 	}
+	pthread_mutex_unlock(&gps.mutex);
 }

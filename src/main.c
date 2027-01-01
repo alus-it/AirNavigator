@@ -262,9 +262,9 @@ int main(const int argc, char * const argv[]) {
 				break;
 		} //end of user input processing switch
 	} //end of main loop
+	NavClose();
 	GPSreceiverClose(); //Clean and Close all ...
 	free(config.GPSdevName);
-	NavClose();
 	BlackBoxClose();
 	free(config.tomtomModel);
 	free(config.serialNumber);

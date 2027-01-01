@@ -6,7 +6,7 @@
 // Copyright   : (C) 2010 Alberto Realis-Luc
 // License     : GNU GPL v2
 // Repository  : https://github.com/alus-it/AirNavigator.git
-// Last change : 31/12/2026
+// Last change : 1/1/2027
 // Description : Header of the navigation manager: Navigator.c
 //============================================================================
 
@@ -34,9 +34,8 @@ void NavRedrawNavInfo(void);
 void NavRedrawEphemeridalInfo(void);
 void NavClearRoute(void);
 void NavUpdatePosition(const double lat, const double lon, const double alt, const double speed, const float timestamp);
-short checkDaytime(bool calcOnlyDest);
 void NavStartNavigation(void);
-int NavReverseRoute(void);
+bool NavReverseRoute(void);
 void NavSkipCurrentWayPoint(void);
 enum navigatorStatus NavGetStatus(void);
 void NavClose(void);
